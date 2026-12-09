@@ -101,8 +101,8 @@ sudo systemctl enable docker
 
 ```bash
 cd ~
-git clone https://github.com/pilotthrought/Openprovena.git
-cd Openprovena
+git clone https://github.com/pilotthrought/OpenProvena.git
+cd OpenProvena
 ```
 
 ### Configuration de l'environnement
@@ -181,49 +181,85 @@ sudo ufw status
 
 ## Étape 8 : SSL avec Let's Encrypt (Production)
 
-### Installation de Certbot
+Le certificat est géré **dans Docker** : nginx lit
+`docker/certbot/conf/live/$DOMAIN/` et le service `certbot` renouvelle le
+certificat automatiquement. Plus besoin de certbot sur l'hôte ni de redémarrer
+nginx à la main.
+
+### 1. Vérifier les prérequis DNS
 
 ```bash
-sudo apt install -y certbot python3-certbot-nginx
+# Les deux noms doivent pointer vers le serveur AVANT la demande de certificat
+dig +short openprovena.org
+dig +short www.openprovena.org
 ```
 
-### Obtention du certificat
+Les ports 80 et 443 doivent être accessibles depuis Internet (le challenge
+ACME passe par HTTP sur le port 80).
+
+### 2. Renseigner le domaine et l'e-mail
+
+Dans `.env` :
 
 ```bash
-# Arrêter nginx temporairement
-docker-compose stop nginx
-
-# Obtenir le certificat
-sudo certbot certonly --standalone -d openprovena.org -d www.openprovena.org
-
-# Démarrer nginx
-docker-compose start nginx
+DOMAIN=openprovena.org
+CERTBOT_EMAIL=admin@openprovena.org
 ```
 
-### Configuration des certificats dans Nginx
-
-Créez le répertoire SSL :
+### 3. Obtenir le certificat
 
 ```bash
-sudo mkdir -p /opt/openprovena/docker/ssl
-sudo cp /etc/letsencrypt/live/openprovena.org/fullchain.pem /opt/openprovena/docker/ssl/cert.pem
-sudo cp /etc/letsencrypt/live/openprovena.org/privkey.pem /opt/openprovena/docker/ssl/key.pem
-sudo chmod 600 /opt/openprovena/docker/ssl/*
+# Certificat de production (comportement par défaut)
+CERTBOT_EMAIL=admin@openprovena.org ./docker/init-letsencrypt.sh
+
+# Pour répéter les essais sans consommer le quota Let's Encrypt
+STAGING=1 CERTBOT_EMAIL=admin@openprovena.org ./docker/init-letsencrypt.sh
 ```
 
-Modifiez `docker/nginx.conf` pour utiliser les certificats.
+Le script crée un certificat temporaire pour que nginx puisse démarrer, demande
+le certificat réel via le challenge HTTP, puis recharge nginx.
+
+> Un certificat **staging** est signé par une autorité de test : les navigateurs
+> affichent « Votre connexion n'est pas privée ». Relancez toujours le script
+> sans `STAGING=1` avant d'ouvrir le site au public, puis supprimez le
+> certificat de test :
+>
+> ```bash
+> rm -rf docker/certbot/conf/live/openprovena.org docker/certbot/conf/archive/openprovena.org
+> CERTBOT_EMAIL=admin@openprovena.org ./docker/init-letsencrypt.sh
+> ```
+
+### 4. Vérifier
+
+```bash
+# Le certificat doit être valide et couvrir les deux noms
+echo | openssl s_client -servername openprovena.org -connect openprovena.org:443 2>/dev/null \
+  | openssl x509 -noout -subject -dates -ext subjectAltName
+```
 
 ### Renouvellement automatique
 
-```bash
-# Test du renouvellement
-sudo certbot renew --dry-run
+Le service `certbot` de `docker-compose.yml` exécute `certbot renew` toutes les
+12 h ; nginx recharge sa configuration toutes les 6 h. Aucun cron n'est requis.
 
-# Ajouter au cron
-sudo crontab -e
-# Ajoutez cette ligne :
-0 0 * * * certbot renew --quiet --deploy-hook "docker-compose -f /home/user/Openprovena/docker/docker-compose.yml restart nginx"
+```bash
+# Forcer un renouvellement de test
+docker compose -f docker/docker-compose.yml run --rm --entrypoint certbot certbot renew --dry-run
 ```
+
+### Dépannage : « Votre connexion n'est pas privée »
+
+| Cause | Vérification | Correction |
+|---|---|---|
+| Certificat expiré | `docker compose logs certbot` | `docker compose run --rm --entrypoint certbot certbot renew --force-renewal` puis `docker compose exec nginx nginx -s reload` |
+| Challenge ACME inaccessible | `curl -I http://openprovena.org/.well-known/acme-challenge/test` | Vérifier que le port 80 est ouvert et que le DNS pointe bien vers le serveur |
+| Certificat d'un autre domaine | `openssl s_client -connect openprovena.org:443` | Relancer `init-letsencrypt.sh` avec le bon `DOMAIN` |
+| `www` non couvert | Le champ `subjectAltName` doit contenir `www.openprovena.org` | Ajouter `DOMAINS="openprovena.org www.openprovena.org"` puis relancer le script |
+| Horloge serveur décalée | `timedatectl` | `sudo timedatectl set-ntp true` |
+| Ancien certificat `-0001` | `ls docker/certbot/conf/live/` | Supprimer `live/*-0001` et relancer le script |
+| Certificat de test (staging) | `openssl x509 -noout -issuer` affiche « Fake LE Intermediate » | Relancer sans `STAGING=1` (voir ci-dessus) |
+| Chaîne incomplète | `openssl s_client -showcerts` ne renvoie qu'un seul certificat | nginx doit servir `fullchain.pem`, pas `cert.pem` |
+| Proxy/CDN devant nginx | Un autre service répond sur le port 443 | Désactiver le proxy ou y installer le certificat |
 
 ## Étape 9 : Sauvegardes automatiques
 
@@ -236,7 +272,7 @@ chmod +x backups/backup.sh
 # Ajouter au cron (quotidien à 3h du matin)
 crontab -e
 # Ajoutez :
-0 3 * * * /home/user/Openprovena/backups/backup.sh daily >> /var/log/openprovena-backup.log 2>&1
+0 3 * * * /home/user/OpenProvena/backups/backup.sh daily >> /var/log/openprovena-backup.log 2>&1
 ```
 
 ### Vérification des sauvegardes
@@ -326,11 +362,11 @@ docker-compose down --rmi all
 
 # Revenir au répertoire parent et supprimer
 cd ..
-rm -rf Openprovena
+rm -rf OpenProvena
 ```
 
 ## Support
 
-- **GitHub Issues** : https://github.com/pilotthrought/Openprovena/issues
+- **GitHub Issues** : https://github.com/pilotthrought/OpenProvena/issues
 - **Reddit** : https://www.reddit.com/r/OpenProvena/
 - **LinkedIn** : https://www.linkedin.com/company/openprovena/

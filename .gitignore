@@ -150,3 +150,6 @@ redis_data/
 # === Local development ===
 .local/
 .docker/
+
+# Certificats et challenges ACME (Let's Encrypt)
+docker/certbot/

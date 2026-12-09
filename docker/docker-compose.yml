@@ -17,7 +17,7 @@ services:
       - "3000:3000"
     environment:
       - NODE_ENV=production
-      - NEXT_PUBLIC_APP_URL=http://localhost:3000
+      - NEXT_PUBLIC_APP_URL=https://${DOMAIN:-openprovena.org}
     depends_on:
       - backend
     networks:
@@ -192,11 +192,19 @@ services:
   # Nginx - Reverse Proxy
   # ==========================================
   nginx:
-    image: nginx:alpine
+    image: nginx:1.27-alpine
     container_name: openprovena-nginx
+    environment:
+      # Domaine servi : injecté dans conf.d/*.template par envsubst
+      - DOMAIN=${DOMAIN:-openprovena.org}
+      # Ne substitue que ${DOMAIN}, laisse intactes les variables nginx ($host…)
+      - NGINX_ENVSUBST_FILTER=DOMAIN
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
-      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ./conf.d:/etc/nginx/templates:ro
+      # Certificats et challenge ACME partagés avec le service certbot
+      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot:ro
     ports:
       - "80:80"
       - "443:443"
@@ -206,11 +214,28 @@ services:
     networks:
       - openprovena-network
     restart: unless-stopped
+    # Recharge nginx toutes les 6 h pour prendre en compte les certificats
+    # renouvelés par le service certbot, sans redémarrage brutal.
+    command: /bin/sh -c "while :; do sleep 6h & wait $${!}; nginx -s reload; done & nginx -g 'daemon off;'"
     healthcheck:
       test: ["CMD", "nginx", "-t"]
       interval: 30s
       timeout: 10s
       retries: 3
+
+  # ==========================================
+  # Certbot - Certificats Let's Encrypt
+  # ==========================================
+  certbot:
+    image: certbot/certbot:latest
+    container_name: openprovena-certbot
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    entrypoint: /bin/sh -c 'trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done'
+    networks:
+      - openprovena-network
+    restart: unless-stopped
 
   # ==========================================
   # Prometheus - Monitoring

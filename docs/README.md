@@ -91,8 +91,8 @@ L'objectif n'est pas de décider de ce qui est vrai ou faux. L'objectif est de d
 
 ```bash
 # 1. Cloner le dépôt
-git clone https://github.com/pilotthrought/Openprovena.git
-cd Openprovena
+git clone https://github.com/pilotthrought/OpenProvena.git
+cd OpenProvena
 
 # 2. Configurer l'environnement
 cp .env.example .env
@@ -133,8 +133,8 @@ newgrp docker
 sudo apt install -y git
 
 # Cloner et lancer
-git clone https://github.com/pilotthrought/Openprovena.git
-cd Openprovena
+git clone https://github.com/pilotthrought/OpenProvena.git
+cd OpenProvena
 ```
 
 ---
@@ -352,7 +352,7 @@ Le site inclut les headers de sécurité suivants :
 
 ## Support
 
-- **GitHub Issues** : https://github.com/pilotthrought/Openprovena/issues
+- **GitHub Issues** : https://github.com/pilotthrought/OpenProvena/issues
 - **Reddit** : https://www.reddit.com/r/OpenProvena/
 - **LinkedIn** : https://www.linkedin.com/company/openprovena/
 

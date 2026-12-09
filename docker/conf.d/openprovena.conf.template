@@ -1,0 +1,133 @@
+# OpenProvena - vhost public
+# Modèle traité par le entrypoint nginx : ${DOMAIN} est remplacé par la valeur
+# de la variable d'environnement DOMAIN (NGINX_ENVSUBST_FILTER=DOMAIN laisse
+# intactes les variables nginx comme $host ou $request_uri).
+
+# Connexion WebSocket uniquement quand le client la demande
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+# ---------------------------------------------------------------------------
+# HTTP : challenge ACME (renouvellement Let's Encrypt) + redirection HTTPS
+# ---------------------------------------------------------------------------
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${DOMAIN} www.${DOMAIN};
+
+    # Certbot écrit ici les fichiers de validation ; cette route doit rester
+    # accessible en HTTP, sinon le renouvellement échoue et le certificat expire
+    # (c'est la cause classique du message « connexion non privée »).
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type text/plain;
+        try_files $uri =404;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# ---------------------------------------------------------------------------
+# HTTPS
+# ---------------------------------------------------------------------------
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${DOMAIN} www.${DOMAIN};
+
+    # Le nom du dossier correspond au domaine, sans suffixe -0001 : certbot
+    # ajoute ce suffixe quand il crée une lignée supplémentaire, ce qui cassait
+    # le chemin codé en dur précédent.
+    ssl_certificate           /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key       /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+    ssl_trusted_certificate   /etc/letsencrypt/live/${DOMAIN}/chain.pem;
+
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers off;
+    ssl_session_timeout 1d;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_tickets off;
+
+    # OCSP stapling : accélère la validation du certificat côté navigateur
+    ssl_stapling on;
+    ssl_stapling_verify on;
+
+    # En-têtes de sécurité (le CSP est déjà envoyé par Next.js)
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+
+    # En-têtes transmis aux services applicatifs
+    proxy_http_version 1.1;
+    proxy_set_header Host              $host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host  $host;
+    proxy_connect_timeout 10s;
+    proxy_read_timeout    60s;
+
+    # --- Assets Next.js : immuables, cache long ---
+    location /_next/static/ {
+        proxy_pass http://frontend:3000;
+        proxy_set_header Host $host;
+        expires 1y;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        access_log off;
+    }
+
+    location /icons/ {
+        proxy_pass http://frontend:3000;
+        proxy_set_header Host $host;
+        expires 30d;
+        access_log off;
+    }
+
+    location /images/ {
+        proxy_pass http://frontend:3000;
+        proxy_set_header Host $host;
+        expires 30d;
+        access_log off;
+    }
+
+    location = /favicon.ico {
+        proxy_pass http://frontend:3000;
+        proxy_set_header Host $host;
+        expires 30d;
+        access_log off;
+    }
+
+    # --- API backend ---
+    location /api/ {
+        proxy_pass http://backend:8000;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /health {
+        proxy_pass http://backend:8000;
+        proxy_set_header Host $host;
+        access_log off;
+    }
+
+    # --- Frontend Next.js (avec support WebSocket) ---
+    location / {
+        proxy_pass http://frontend:3000;
+        proxy_set_header Upgrade           $http_upgrade;
+        proxy_set_header Connection        $connection_upgrade;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
