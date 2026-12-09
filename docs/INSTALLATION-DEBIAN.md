@@ -133,10 +133,11 @@ CORS_ORIGINS=http://localhost:3000,https://openprovena.org
 cd docker
 
 # Construire et lancer tous les services
-docker-compose up -d --build
+# --env-file ../.env : le fichier .env est à la racine du dépôt, pas dans docker/
+docker compose --env-file ../.env up -d --build
 
 # Vérifier le statut
-docker-compose ps
+docker compose ps
 ```
 
 Tous les services devraient être "Up" :
@@ -296,13 +297,52 @@ docker-compose logs -f backend
 docker-compose logs --tail=100 backend
 ```
 
-### Mise à jour
+### Mise à jour de l'application
+
+Le code est copié dans les images au build : un simple `up -d` ne prend pas en
+compte les modifications. Il faut donc **reconstruire** les images concernées.
 
 ```bash
-git pull origin main
-docker-compose pull
-docker-compose up -d --build
-docker-compose ps
+cd /home/user/OpenProvena
+
+# 1. Sauvegarde avant toute mise à jour
+./backups/backup.sh daily
+
+# 2. Récupérer le code
+git fetch origin
+git status --short          # doit être vide, sinon commiter/stasher d'abord
+git pull --ff-only origin main
+
+# 3. Reconstruire et relancer (--env-file : le .env est à la racine)
+cd docker
+docker compose --env-file ../.env build --pull frontend backend
+docker compose --env-file ../.env up -d
+
+# 4. Recharger nginx si son template a changé (conf.d/*.template)
+docker compose --env-file ../.env restart nginx
+
+# 5. Vérifier
+docker compose --env-file ../.env ps
+curl -fsS https://openprovena.org/health && echo " API OK"
+curl -fsSI https://openprovena.org | head -1
+```
+
+Un seul service peut être reconstruit si la modification le concerne uniquement
+(`... build frontend`, `... build backend`).
+
+**Renouvellement des certificats** : automatique (service `certbot`). Pour le
+relancer à la main :
+
+```bash
+docker compose --env-file ../.env run --rm --entrypoint certbot certbot renew --dry-run
+```
+
+**Retour arrière** : revenir au commit précédent puis reconstruire.
+
+```bash
+git checkout <sha-precedent>
+docker compose --env-file ../.env build frontend backend
+docker compose --env-file ../.env up -d
 ```
 
 ### Vérification de la santé
