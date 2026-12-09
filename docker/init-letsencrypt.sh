@@ -25,6 +25,10 @@ DOMAINS="${DOMAINS:-$DOMAIN www.$DOMAIN}"
 EMAIL="${CERTBOT_EMAIL:-}"
 STAGING="${STAGING:-0}"
 
+# Exporter DOMAIN : docker compose doit voir la même valeur que le script,
+# sinon le vhost généré par envsubst retombe sur le domaine par défaut.
+export DOMAIN
+
 if [ -z "$EMAIL" ]; then
   echo "ERREUR : définissez CERTBOT_EMAIL (ex. CERTBOT_EMAIL=you@example.com $0)" >&2
   exit 1

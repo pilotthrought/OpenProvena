@@ -3,11 +3,22 @@ Configuration centralisée pour OpenProvena Backend
 Gère les variables d'environnement et les paramètres de l'application
 """
 
+import json
 from functools import lru_cache
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
-from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+# Valeurs livrées dans le dépôt : les accepter en production revient à publier
+# la clé de signature des JWT.
+INSECURE_SECRET_KEYS = {
+    "",
+    "change-me-in-production",
+    "change-me-in-production-use-a-long-random-string",
+}
+
+MIN_SECRET_KEY_LENGTH = 32
 
 
 class Settings(BaseSettings):
@@ -70,7 +81,9 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 7
     
     # === CORS ===
-    cors_origins: List[str] = [
+    # NoDecode : sans cela pydantic-settings exige du JSON et lève une
+    # SettingsError sur la valeur « a,b » pourtant documentée dans .env.
+    cors_origins: Annotated[List[str], NoDecode] = [
         "http://localhost:3000",
         "https://openprovena.org",
     ]
@@ -98,6 +111,41 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             return v.lower() in ("true", "1", "yes")
         return v
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, v):
+        """Accepte une liste JSON ou une liste séparée par des virgules."""
+        if not isinstance(v, str):
+            return v
+
+        raw = v.strip()
+        if not raw:
+            return []
+        if raw.startswith("["):
+            return json.loads(raw)
+        return [origin.strip() for origin in raw.split(",") if origin.strip()]
+
+    @model_validator(mode="after")
+    def check_secret_key(self) -> "Settings":
+        """Refuse de démarrer en production avec une clé secrète publique."""
+        if self.debug:
+            return self
+
+        if self.secret_key.strip() in INSECURE_SECRET_KEYS:
+            raise ValueError(
+                "SECRET_KEY n'est pas définie : la valeur par défaut du dépôt est "
+                "publique et permet de forger des jetons JWT. Définissez-la dans "
+                ".env, par exemple avec : openssl rand -hex 32"
+            )
+
+        if len(self.secret_key) < MIN_SECRET_KEY_LENGTH:
+            raise ValueError(
+                f"SECRET_KEY doit contenir au moins {MIN_SECRET_KEY_LENGTH} "
+                "caractères (openssl rand -hex 32)."
+            )
+
+        return self
 
 
 @lru_cache()

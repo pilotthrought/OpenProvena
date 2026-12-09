@@ -227,7 +227,9 @@ cd OpenProvena
 
 ```bash
 cp .env.example .env
-# Éditez .env avec vos valeurs
+# Clé de signature des JWT : le backend refuse de démarrer sans elle
+sed -i "s|^SECRET_KEY=.*|SECRET_KEY=$(openssl rand -hex 32)|" .env
+# Éditez ensuite .env : DOMAIN, CERTBOT_EMAIL, CORS_ORIGINS, mots de passe
 ```
 
 3. **Lancez avec Docker Compose**
