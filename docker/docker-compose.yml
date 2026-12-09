@@ -40,14 +40,23 @@ services:
     container_name: openprovena-backend
     ports:
       - "8000:8000"
+    # Toute la configuration applicative vient du .env de la racine
+    # (SECRET_KEY, DEBUG, CORS_ORIGINS, WHOIS_API_KEY, LOG_LEVEL…).
+    # `required: false` : le conteneur démarre avec les valeurs par défaut si
+    # le fichier n'existe pas, et l'application refuse de démarrer en
+    # production sans SECRET_KEY explicite (voir app/core/config.py).
+    env_file:
+      - path: ../.env
+        required: false
     environment:
       - PYTHONUNBUFFERED=1
-      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/openprovena
+      # Topologie interne du réseau Docker : toujours prioritaire sur .env,
+      # dont les URLs visent localhost (utiles seulement hors Docker).
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-openprovena}
       - REDIS_URL=redis://redis:6379/0
       - NEO4J_URL=bolt://neo4j:7687
-      - NEO4J_USER=neo4j
-      - NEO4J_PASSWORD=password
-      - SECRET_KEY=change-me-in-production
+      - NEO4J_USER=${NEO4J_USER:-neo4j}
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD:-password}
     depends_on:
       postgres:
         condition: service_healthy
@@ -72,9 +81,9 @@ services:
     image: postgres:16-alpine
     container_name: openprovena-postgres
     environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=openprovena
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_DB=${POSTGRES_DB:-openprovena}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -97,7 +106,7 @@ services:
     image: neo4j:5.19-community
     container_name: openprovena-neo4j
     environment:
-      - NEO4J_AUTH=neo4j/password
+      - NEO4J_AUTH=neo4j/${NEO4J_PASSWORD:-password}
       - NEO4J_PLUGINS=["apoc"]
       - server.memory.heap.initial_size=256m
       - server.memory.heap.max_size=512m

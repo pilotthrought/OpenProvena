@@ -109,23 +109,47 @@ cd OpenProvena
 
 ```bash
 cp .env.example .env
+
+# Génère la clé de signature des JWT (64 caractères hexadécimaux)
+sed -i "s|^SECRET_KEY=.*|SECRET_KEY=$(openssl rand -hex 32)|" .env
+
 nano .env
 ```
 
-Modifiez les variables essentielles :
+Ce fichier est injecté dans le conteneur backend (`env_file` du compose) :
+il configure l'application, pas la topologie réseau.
 
 ```env
-# Sécurité - CHANGEZ CES VALEURS!
-SECRET_KEY=votre-cle-secrete-tres-longue-et-unique
+# OBLIGATOIRE : le backend refuse de démarrer sans une clé d'au moins
+# 32 caractères. Laisser la valeur du dépôt permet de forger des JWT.
+SECRET_KEY=<openssl rand -hex 32>
 DEBUG=false
 
-# URLs
-DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/openprovena
-REDIS_URL=redis://redis:6379/0
-
-# CORS - Ajoutez votre domaine
+# CORS - ajoutez votre domaine
 CORS_ORIGINS=http://localhost:3000,https://openprovena.org
+
+# Identifiants des conteneurs (POSTGRES_*, NEO4J_PASSWORD). Sur une base déjà
+# initialisée, les changer ici ne change pas le mot de passe stocké dans le
+# volume : voir la note ci-dessous.
 ```
+
+> `DATABASE_URL`, `REDIS_URL` et `NEO4J_URL` ne servent qu'en dehors de Docker.
+> Sous Docker, le compose construit les URLs internes (`postgres`, `redis`,
+> `neo4j`) à partir des variables `POSTGRES_*` et `NEO4J_*` : `localhost` dans
+> le conteneur désignerait le conteneur lui-même.
+
+> **Changer un mot de passe sur une base existante** ne suffit pas à modifier
+> le volume. Exécutez d'abord la commande SQL/cypher correspondante :
+>
+> ```bash
+> docker compose exec postgres psql -U postgres \
+>   -c "ALTER USER postgres PASSWORD 'nouveau-mot-de-passe';"
+> docker compose exec neo4j cypher-shell -u neo4j -p password \
+>   "ALTER USER neo4j SET PASSWORD FROM 'password' TO 'nouveau'"
+> ```
+>
+> Sinon le conteneur garde l'ancien mot de passe et le backend ne peut plus se
+> connecter.
 
 ## Étape 5 : Démarrage des services
 
@@ -356,6 +380,19 @@ curl -I http://localhost:3000
 ```
 
 ## Dépannage
+
+### Le backend redémarre en boucle
+
+```bash
+docker compose --env-file ../.env logs --tail=40 backend
+```
+
+Si le message contient `SECRET_KEY n'est pas définie`, le `.env` n'a pas été
+créé à la racine du dépôt ou la clé est vide :
+
+```bash
+grep '^SECRET_KEY=' /home/user/OpenProvena/.env
+```
 
 ### Le site ne charge pas
 
