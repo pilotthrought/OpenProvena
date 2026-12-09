@@ -9,18 +9,20 @@ __pycache__/
 *$py.class
 *.so
 .Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
+# Ancrés à la racine : sans le « / » initial, `lib/` masquait
+# `frontend/src/lib/` et le module i18n n'était jamais commité.
+/build/
+/develop-eggs/
+/dist/
+/downloads/
+/eggs/
+/.eggs/
+/lib/
+/lib64/
+/parts/
+/sdist/
+/var/
+/wheels/
 *.egg-info/
 .installed.cfg
 *.egg
@@ -105,7 +107,7 @@ yarn-debug.log*
 yarn-error.log*
 
 # === Documentation ===
-site/
+/site/
 
 # === Temporary ===
 tmp/
