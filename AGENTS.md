@@ -6,7 +6,7 @@ Open standard for assessing information credibility. FastAPI backend + Next.js 1
 
 - `backend/app/` — `main.py` (FastAPI app, docs at `/api/v1/docs`), `api/endpoints.py`, `services/analysis.py` (TrustAnalyzer: SSRF guards, signal scoring, fr/en strings in `TEXTS`), `core/`.
 - `frontend/src/` — `pages/`, `components/` (`Layout`, `Header`, `Footer`, `SEO`, `SearchBar`, `TrustScore`, `FeatureCard`), `contexts/LanguageContext.tsx`, `locales/{fr,en}.json`, `lib/i18n.ts`, `services/api.ts`.
-- `docker/` — `nginx.conf`, `conf.d/openprovena.conf.template` (envsubst on `$DOMAIN`), `init-letsencrypt.sh`, `docker-compose.yml`, `Dockerfile.frontend|backend`.
+- `docker/` — `nginx.conf`, `conf.d/openprovena.conf.template` (rendu par `nginx-entrypoint.sh`, qui substitue `$DOMAIN` puis valide la config), `init-letsencrypt.sh`, `docker-compose.yml`, `Dockerfile.frontend|backend`.
 
 ## Commands
 
