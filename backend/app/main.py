@@ -41,7 +41,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
     """
     # === Démarrage ===
     logger.info(f"Démarrage de {settings.app_name} v{settings.app_version}")
-    
+
     try:
         # Initialise la base de données
         await init_db()
@@ -49,9 +49,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
     except Exception as e:
         logger.error(f"Erreur lors de l'initialisation de la DB: {e}")
         # Continue même si la DB n'est pas prête (dev mode)
-    
+
     yield
-    
+
     # === Arrêt ===
     logger.info("Arrêt de l'application...")
     await close_db()
@@ -79,9 +79,10 @@ L'API supporte l'authentification JWT via Bearer token.
 Certaines endpoints sont publiques, d'autres nécessitent une authentification.
     """,
     version=settings.app_version,
-    docs_url="/docs",
-    redoc_url="/redoc",
-    openapi_url="/openapi.json",
+    # Exposés sous /api/v1 pour rester accessibles derrière le reverse proxy
+    docs_url=f"{settings.api_v1_prefix}/docs",
+    redoc_url=f"{settings.api_v1_prefix}/redoc",
+    openapi_url=f"{settings.api_v1_prefix}/openapi.json",
     lifespan=lifespan,
 )
 
@@ -138,7 +139,7 @@ async def general_exception_handler(
 ) -> JSONResponse:
     """Gère les erreurs non gérées"""
     logger.error(f"Erreur non gérée: {exc}", exc_info=True)
-    
+
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={
@@ -206,8 +207,8 @@ async def root():
         "name": settings.app_name,
         "version": settings.app_version,
         "description": settings.app_description,
-        "docs": "/docs",
-        "health": "/api/v1/health"
+        "docs": f"{settings.api_v1_prefix}/docs",
+        "health": "/health"
     }
 
 
@@ -217,7 +218,7 @@ async def root():
 
 if __name__ == "__main__":
     import uvicorn
-    
+
     uvicorn.run(
         "app.main:app",
         host=settings.host,

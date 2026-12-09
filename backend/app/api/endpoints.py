@@ -4,7 +4,7 @@ Chaque module gère un domaine fonctionnel de l'API
 """
 
 from fastapi import APIRouter, Query, HTTPException
-from app.services.analysis import analyzer
+from app.services.analysis import InvalidTargetError, analyzer
 
 # ============================================
 # Health Check
@@ -45,27 +45,27 @@ analyze = APIRouter()
 
 @analyze.get("/analyze")
 async def analyze_url(
-    url: str | None = Query(None, description="URL à analyser"),
-    domain: str | None = Query(None, description="Domaine à analyser"),
+    url: str | None = Query(None, description="URL to analyze / URL à analyser"),
+    domain: str | None = Query(None, description="Domain to analyze / Domaine à analyser"),
+    lang: str = Query("fr", pattern="^(fr|en)$", description="Response language"),
 ):
     """
-    Analyse la confiance d'une URL ou d'un domaine
-    
-    Returns:
-        TrustAnalysis: Analyse complète avec score et signaux
+    Analyse la confiance d'une URL ou d'un domaine.
+
+    `lang` détermine la langue des libellés renvoyés (fr ou en).
     """
-    # Valide qu'au moins un paramètre est fourni
     if not url and not domain:
         raise HTTPException(
-            status_code=400, 
-            detail="Veuillez fournir soit une URL soit un domaine à analyser"
+            status_code=400,
+            detail="Please provide a URL or a domain / Veuillez fournir une URL ou un domaine",
         )
-    
-    # Utilise l'analyseur de confiance
+
     target = url or domain
-    result = await analyzer.analyze(target)
-    
-    return result
+
+    try:
+        return await analyzer.analyze(target, lang=lang)
+    except InvalidTargetError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @analyze.get("/analyses/{analysis_id}")
@@ -103,7 +103,7 @@ async def search_sources(
 ):
     """
     Recherche des sources par mots-clés
-    
+
     Returns:
         PaginatedResponse: Liste paginée de sources
     """
