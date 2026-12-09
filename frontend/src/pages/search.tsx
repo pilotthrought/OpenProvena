@@ -16,17 +16,19 @@ import type { TrustAnalysis, TrustSignal } from '@/types';
  */
 function SignalCard({ signal }: { signal: TrustSignal }) {
   const { t } = useLanguage();
-  
+  const categoryLabel =
+    t.signal_categories[signal.category as keyof typeof t.signal_categories] ?? signal.category;
+
   return (
-    <div className="bg-secondary-50 rounded-lg p-4 hover:bg-secondary-100 transition-colors duration-150">
+    <div className="bg-cream-100 rounded-xl p-4 border border-secondary-200/70 hover:border-primary-200 transition-colors duration-150">
       <div className="flex items-start justify-between mb-2">
-        <h4 className="font-medium text-secondary-900">{signal.name}</h4>
-        <span className="text-sm font-semibold text-primary-600">{Math.round(signal.value)}%</span>
+        <h4 className="font-semibold text-secondary-900">{signal.name}</h4>
+        <span className="text-sm font-bold text-primary-700">{Math.round(signal.value)}%</span>
       </div>
-      <p className="text-sm text-secondary-600 mb-2">{signal.description}</p>
-      <div className="flex items-center gap-2 text-xs text-secondary-500">
-        <span className="px-2 py-1 bg-secondary-200 rounded">{signal.category}</span>
-        <span>Source: {signal.source}</span>
+      <p className="text-sm text-secondary-600 mb-3">{signal.description}</p>
+      <div className="flex flex-wrap items-center gap-2 text-xs text-secondary-500">
+        <span className="chip bg-white border border-secondary-200 text-secondary-600">{categoryLabel}</span>
+        <span>{t.results.source_label}: {signal.source}</span>
       </div>
     </div>
   );
@@ -37,7 +39,7 @@ function SignalCard({ signal }: { signal: TrustSignal }) {
  */
 export default function SearchPage() {
   const router = useRouter();
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [isLoading, setIsLoading] = useState(false);
   const [analysis, setAnalysis] = useState<TrustAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,32 +49,53 @@ export default function SearchPage() {
   const [reportText, setReportText] = useState('');
   const [reportSent, setReportSent] = useState(false);
 
-  // Récupère la query depuis l'URL au chargement
-  useEffect(() => {
-    const { q } = router.query;
-    if (q && typeof q === 'string') {
-      handleSearch(q);
-    }
-  }, [router.query]);
-
   /**
    * Gère la recherche
    */
   const handleSearch = useCallback(async (query: string) => {
     setIsLoading(true);
     setError(null);
-    
+
     try {
-      // Appelle l'API d'analyse
-      const result = await analyzeUrl(query);
+      // Appelle l'API d'analyse dans la langue de l'interface
+      const result = await analyzeUrl(query, locale);
       setAnalysis(result);
     } catch (err) {
-      console.error("Erreur lors de l'analyse:", err);
+      console.error('Analysis failed:', err);
       setError(t.search.analysis_error);
     } finally {
       setIsLoading(false);
     }
-  }, [t]);
+  }, [locale, t.search.analysis_error]);
+
+  const queryParam = typeof router.query.q === 'string' ? router.query.q : '';
+
+  // Lance l'analyse à partir de la query d'URL, en ignorant les réponses obsolètes
+  useEffect(() => {
+    if (!queryParam) return;
+    let cancelled = false;
+
+    const run = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const result = await analyzeUrl(queryParam, locale);
+        if (!cancelled) setAnalysis(result);
+      } catch (err) {
+        if (!cancelled) {
+          console.error('Analysis failed:', err);
+          setError(t.search.analysis_error);
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [queryParam, locale, t.search.analysis_error]);
 
   /**
    * Gère le partage du résultat
@@ -101,10 +124,10 @@ export default function SearchPage() {
    */
   const handleReport = async () => {
     if (!reportText.trim()) return;
-    
+
     // En production: envoyer à l'API
     // await trustApi.report({ url: analysis.url, message: reportText });
-    
+
     setReportSent(true);
     setTimeout(() => {
       setShowReportModal(false);
@@ -124,14 +147,14 @@ export default function SearchPage() {
 
   return (
     <Layout>
-      <SEO 
+      <SEO
         title={t.search.title}
         description={t.search.subtitle}
         canonical="/search"
       />
-      
+
       {/* Header de recherche */}
-      <section className="bg-gradient-to-b from-primary-50 to-white py-12">
+      <section className="bg-gradient-to-b from-cream-100 via-cream-50 to-cream-50 py-12">
         <div className="container-main">
           <h1 className="text-3xl font-bold text-secondary-900 text-center mb-2">
             {t.search.title}
@@ -139,7 +162,7 @@ export default function SearchPage() {
           <p className="text-secondary-600 text-center mb-8">
             {t.search.subtitle}
           </p>
-          
+
           <SearchBar
             onSearch={handleSearch}
             isLoading={isLoading}
@@ -165,7 +188,7 @@ export default function SearchPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
             <p className="text-red-700 font-medium mb-2">{error}</p>
-            <button 
+            <button
               onClick={() => setError(null)}
               className="text-red-600 hover:text-red-800 underline"
             >
@@ -181,19 +204,19 @@ export default function SearchPage() {
             <div className="bg-white rounded-2xl shadow-card p-8 mb-8">
               <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
                 {/* Score principal */}
-                <TrustScore 
-                  score={analysis.score} 
+                <TrustScore
+                  score={analysis.score}
                   trustLevel={analysis.trustLevel}
                   size="large"
                 />
-                
+
                 {/* Info du domaine */}
                 <div className="flex-1">
                   <h2 className="text-2xl font-bold text-secondary-900 mb-2">
                     {analysis.domain}
                   </h2>
                   <p className="text-secondary-600 mb-4">{analysis.url}</p>
-                  
+
                   {/* Métadonnées */}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                     <div>
@@ -204,7 +227,7 @@ export default function SearchPage() {
                     </div>
                     <div>
                       <span className="text-secondary-500 block">{t.results.registered_date}</span>
-                      <span className="font-medium text-secondary-900">{analysis.registrationDate}</span>
+                      <span className="font-medium text-secondary-900">{analysis.registrationDate || t.results.unknown}</span>
                     </div>
                     <div>
                       <span className="text-secondary-500 block">{t.results.domain_age}</span>
@@ -220,10 +243,10 @@ export default function SearchPage() {
                     </div>
                   </div>
                 </div>
-                
+
                 {/* Actions */}
                 <div className="flex gap-2">
-                  <button 
+                  <button
                     onClick={handleShare}
                     className="btn-secondary flex items-center gap-2"
                   >
@@ -232,7 +255,7 @@ export default function SearchPage() {
                     </svg>
                     {t.results.share_results}
                   </button>
-                  <button 
+                  <button
                     onClick={openReportModal}
                     className="btn-ghost flex items-center gap-2"
                   >
@@ -384,7 +407,7 @@ export default function SearchPage() {
                   <div className="flex items-center gap-3">
                     <div className="flex-1">
                       <div className="h-2 bg-secondary-200 rounded-full overflow-hidden">
-                        <div 
+                        <div
                           className="h-full bg-primary-500 rounded-full"
                           style={{ width: `${analysis.confidence}%` }}
                         />

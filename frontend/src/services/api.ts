@@ -40,9 +40,9 @@ function mapAnalysisResponse(raw: Record<string, unknown>): TrustAnalysis {
     trustLevel: (mapped.trustLevel as TrustAnalysis['trustLevel']) || 'unknown',
     category: (mapped.category as TrustAnalysis['category']) || 'other',
     domainAge: (mapped.domainAge as number) || 0,
-    registrationDate: (mapped.registrationDate as string) || 'Inconnue',
+    registrationDate: (mapped.registrationDate as string) || '',
     lastUpdated: (mapped.lastUpdated as string) || '',
-    owner: (mapped.owner as string) || 'Inconnu',
+    owner: (mapped.owner as string) || '',
     aiGeneratedProbability: (mapped.aiGeneratedProbability as number) || 0,
     contentQuality: (mapped.contentQuality as number) || 0,
     factCheckOverlap: (mapped.factCheckOverlap as number) || 0,
@@ -58,11 +58,15 @@ function mapAnalysisResponse(raw: Record<string, unknown>): TrustAnalysis {
 }
 
 /**
- * Appelle l'API d'analyse de confiance
+ * Appelle l'API d'analyse de confiance.
+ * `lang` est transmis au backend pour que les libellés des signaux et les
+ * explications soient renvoyés dans la langue de l'interface.
  */
-export async function analyzeUrl(url: string): Promise<TrustAnalysis> {
+export async function analyzeUrl(url: string, lang: 'fr' | 'en' = 'fr'): Promise<TrustAnalysis> {
   try {
-    const response = await fetch(`${API_BASE_URL}/analyze?url=${encodeURIComponent(url)}`);
+    const response = await fetch(
+      `${API_BASE_URL}/analyze?url=${encodeURIComponent(url)}&lang=${lang}`
+    );
 
     if (!response.ok) {
       throw new Error(`API error: ${response.status}`);

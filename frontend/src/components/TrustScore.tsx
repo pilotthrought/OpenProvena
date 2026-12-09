@@ -69,9 +69,11 @@ function getTrustLevelFromScore(score: number): TrustLevel {
 /**
  * Obtient la traduction du niveau de confiance
  */
-function getTrustLevelTranslation(t: Record<string, unknown>, level: TrustLevel): string {
-  const key = `trust_levels.${level}` as keyof typeof t;
-  return (t[key] as string) || level;
+function getTrustLevelTranslation(
+  trustLevels: Record<string, string> | undefined,
+  level: TrustLevel
+): string {
+  return trustLevels?.[level] ?? level;
 }
 
 /**
@@ -112,7 +114,7 @@ export default function TrustScore({
   const strokeDashoffset = circumference - (percentage / 100) * circumference;
   
   // Traduction du niveau
-  const levelLabel = getTrustLevelTranslation(t, effectiveLevel);
+  const levelLabel = getTrustLevelTranslation(t.trust_levels, effectiveLevel);
 
   return (
     <div className="flex flex-col items-center gap-3">
@@ -199,7 +201,7 @@ interface TrustBarProps {
 export function TrustBar({ score, showLabel = true, label, size = 'md', className = '' }: TrustBarProps) {
   const { t } = useLanguage();
   const effectiveLevel = getTrustLevelFromScore(score);
-  const levelLabel = label || getTrustLevelTranslation(t, effectiveLevel);
+  const levelLabel = label || getTrustLevelTranslation(t.trust_levels, effectiveLevel);
   
   const heightClasses = {
     sm: 'h-1.5',
@@ -241,6 +243,7 @@ interface TrustBadgeProps {
 }
 
 export function TrustBadge({ score, trustLevel, showScore = true, className = '' }: TrustBadgeProps) {
+  const { t } = useLanguage();
   const effectiveLevel = trustLevel || getTrustLevelFromScore(score);
   
   return (
@@ -249,7 +252,7 @@ export function TrustBadge({ score, trustLevel, showScore = true, className = ''
         className={`w-2 h-2 rounded-full ${getBadgeColor(score)}`}
         aria-hidden="true"
       />
-      <span>{getTrustLevelTranslation({ trust_levels: useLanguage().t.trust_levels }, effectiveLevel)}</span>
+      <span>{getTrustLevelTranslation(t.trust_levels, effectiveLevel)}</span>
       {showScore && (
         <span className="font-bold ml-1">({Math.round(score)})</span>
       )}

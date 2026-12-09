@@ -2,7 +2,8 @@
   "meta": {
     "title": "OpenProvena - Standard ouvert pour évaluer la crédibilité de l'information",
     "description": "Plateforme open source d'analyse de la crédibilité de l'information. Évaluez la fiabilité des sources, détectez les fake news et suivez les narratifs.",
-    "keywords": "crédibilité, fake news, fact-checking, désinformation, vérification, sources fiables"
+    "keywords": "crédibilité, fake news, fact-checking, désinformation, vérification, sources fiables",
+    "tagline": "Standard ouvert de confiance"
   },
   "nav": {
     "home": "Accueil",
@@ -38,7 +39,11 @@
     "results_title": "Résultats de l'analyse",
     "no_results": "Aucun résultat trouvé",
     "try_again": "Réessayer avec d'autres termes",
-    "analysis_error": "Impossible d'analyser cette URL. Vérifiez l'URL ou réessayez ultérieurement."
+    "analysis_error": "Impossible d'analyser cette URL. Vérifiez l'URL ou réessayez ultérieurement.",
+    "hints_url": "URL",
+    "hints_domain": "Domaine",
+    "hints_https": "HTTPS",
+    "hint_text": "Formats acceptés"
   },
   "results": {
     "overall_score": "Score global",
@@ -81,7 +86,8 @@
     "report_sent": "Merci !",
     "report_sent_text": "Votre signalement a bien été envoyé. Nous allons l'examiner.",
     "cancel": "Annuler",
-    "send": "Envoyer"
+    "send": "Envoyer",
+    "source_label": "Source"
   },
   "trust_levels": {
     "very_high": "Très élevé",
@@ -198,7 +204,11 @@
     "terms": "Conditions d'utilisation",
     "copyright": "© 2026 OpenProvena. Tous droits réservés.",
     "open_source_notice": "Projet open source sous licence MIT.",
-    "rights_reserved": "Tous droits réservés."
+    "rights_reserved": "Tous droits réservés.",
+    "project": "Projet",
+    "ai_detection": "Détection IA",
+    "api_docs": "API (OpenAPI)",
+    "documentation": "Documentation"
   },
   "errors": {
     "invalid_url": "URL ou domaine invalide",
@@ -236,13 +246,18 @@
     "submit": "Soumettre",
     "reset": "Réinitialiser",
     "confirm": "Confirmer",
-    "learn_more": "En savoir plus"
+    "learn_more": "En savoir plus",
+    "source": "Source",
+    "trust_score": "Score de confiance",
+    "score_out_of": "Score : {score}/100"
   },
   "accessibility": {
     "skip_to_content": "Aller au contenu principal",
     "menu_toggle": "Basculer le menu",
     "language_selector": "Sélectionner la langue",
-    "close_dialog": "Fermer la fenêtre"
+    "close_dialog": "Fermer la fenêtre",
+    "main_navigation": "Navigation principale",
+    "select_language": "Choisir la langue"
   },
   "layouts": {
     "docs": {
@@ -294,5 +309,30 @@
       "Algorithmes transparents et documentés",
       "Contributions communautaires bienvenues"
     ]
+  },
+  "docs": {
+    "title": "Documentation",
+    "subtitle": "Comprendre comment OpenProvena évalue la crédibilité de l'information.",
+    "intro_title": "Introduction",
+    "intro_text": "OpenProvena attribue à chaque source un score de confiance transparent, calculé à partir de signaux vérifiables : âge du domaine, configuration SSL/TLS, en-têtes de sécurité, qualité du contenu et réputation. Aucun score n'est une vérité absolue : c'est un point de départ pour votre propre jugement.",
+    "ai_title": "Détection de contenu IA",
+    "ai_text": "Notre analyse estime la probabilité qu'un contenu soit généré par une IA à partir de la perplexité, des répétitions et de la structure du texte.",
+    "ai_link": "Lire la page complète",
+    "api_title": "Référence API",
+    "api_text": "L'API REST est documentée automatiquement (OpenAPI). L'analyse se fait via GET /api/v1/analyze?url=... avec un paramètre optionnel lang=fr|en.",
+    "api_link": "Ouvrir la documentation API",
+    "auth_title": "Authentification",
+    "auth_text": "Les endpoints publics (analyse, recherche) sont accessibles sans authentification. Les endpoints privés utilisent un jeton JWT transmis dans l'en-tête Authorization: Bearer <token>.",
+    "sdks_title": "SDK et intégrations",
+    "sdks_text": "Le code est open source : vous pouvez appeler l'API directement en HTTP, l'intégrer à votre back-office ou contribuer au projet sur GitHub.",
+    "sdks_link": "Voir le dépôt GitHub",
+    "back_home": "Retour à l'accueil"
+  },
+  "signal_categories": {
+    "security": "Sécurité",
+    "infrastructure": "Infrastructure",
+    "content": "Contenu",
+    "reputation": "Réputation",
+    "general": "Général"
   }
 }

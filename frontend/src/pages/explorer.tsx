@@ -6,6 +6,7 @@ import React, { useState, useCallback } from 'react';
 import Layout from '@/components/Layout';
 import SEO from '@/components/SEO';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { resolvePath } from '@/lib/i18n';
 
 /**
  * Données de démonstration pour le graphe
@@ -34,7 +35,7 @@ const DEMO_EDGES = [
  */
 function getNodeColor(type: string): string {
   switch (type) {
-    case 'domain': return '#3b82f6';
+    case 'domain': return '#f97316';
     case 'author': return '#8b5cf6';
     case 'organization': return '#10b981';
     case 'claim': return '#f59e0b';
@@ -57,16 +58,21 @@ function getScoreColor(score: number): string {
 /**
  * Composant SVG pour le graphe
  */
-function GraphVisualization({ nodes, edges, selectedNode, onNodeClick }: {
+function GraphVisualization({ nodes, edges, selectedNode, onNodeClick, zoom }: {
   nodes: typeof DEMO_NODES;
   edges: typeof DEMO_EDGES;
   selectedNode: string | null;
   onNodeClick: (id: string) => void;
+  zoom: number;
 }) {
+  const width = 800 / zoom;
+  const height = 500 / zoom;
+  const viewBox = `${(800 - width) / 2} ${(500 - height) / 2} ${width} ${height}`;
+
   return (
-    <svg 
-      viewBox="0 0 800 500" 
-      className="w-full h-full bg-secondary-50 rounded-xl"
+    <svg
+      viewBox={viewBox}
+      className="w-full h-full bg-cream-100 rounded-xl"
       style={{ minHeight: '400px' }}
     >
       {/* Gradient definitions */}
@@ -130,7 +136,7 @@ function GraphVisualization({ nodes, edges, selectedNode, onNodeClick }: {
                 opacity="0.5"
               />
             )}
-            
+
             {/* Cercle principal */}
             <circle
               cx={node.x}
@@ -141,7 +147,7 @@ function GraphVisualization({ nodes, edges, selectedNode, onNodeClick }: {
               strokeWidth={isSelected ? 3 : 2}
               className="transition-all duration-200 hover:opacity-80"
             />
-            
+
             {/* Indicateur de score */}
             <circle
               cx={node.x + 15}
@@ -202,11 +208,23 @@ export default function ExplorerPage() {
   const { t, locale } = useLanguage();
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [zoom, setZoom] = useState(1);
 
   // Filtre les nœuds selon la recherche
-  const filteredNodes = DEMO_NODES.filter(node => 
+  const filteredNodes = DEMO_NODES.filter(node =>
     node.label.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  // Ne conserve que les arêtes dont les deux extrémités sont visibles
+  const visibleNodes = searchQuery ? filteredNodes : DEMO_NODES;
+  const visibleIds = new Set(visibleNodes.map((node) => node.id));
+  const visibleEdges = DEMO_EDGES.filter(
+    (edge) => visibleIds.has(edge.source) && visibleIds.has(edge.target)
+  );
+
+  const zoomIn = useCallback(() => setZoom((z) => Math.min(2.5, +(z + 0.25).toFixed(2))), []);
+  const zoomOut = useCallback(() => setZoom((z) => Math.max(0.6, +(z - 0.25).toFixed(2))), []);
+  const resetView = useCallback(() => setZoom(1), []);
 
   // Récupère les détails du nœud sélectionné
   const selectedNodeData = DEMO_NODES.find(n => n.id === selectedNode);
@@ -220,16 +238,17 @@ export default function ExplorerPage() {
 
   return (
     <Layout>
-      <SEO 
+      <SEO
         title={t.explorer.title}
         description={t.explorer.subtitle}
         canonical="/explorer"
       />
-      
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-secondary-900 mb-2">
-          {t.explorer.title}
+
+      <div className="container-main py-8">
+            {/* Header */}
+            <div className="mb-6">
+              <h1 className="text-3xl font-bold text-secondary-900 mb-2">
+                {t.explorer.title}
         </h1>
         <p className="text-secondary-600">
           {t.explorer.subtitle}
@@ -239,10 +258,10 @@ export default function ExplorerPage() {
       {/* Barre de recherche */}
       <div className="mb-6 flex items-center gap-4">
         <div className="relative flex-1 max-w-md">
-          <svg 
+          <svg
             className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-secondary-400"
-            fill="none" 
-            stroke="currentColor" 
+            fill="none"
+            stroke="currentColor"
             viewBox="0 0 24 24"
           >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -255,14 +274,14 @@ export default function ExplorerPage() {
             className="input-field pl-10"
           />
         </div>
-        
+
         {/* Filtres */}
         <div className="flex items-center gap-2">
           {['domain', 'author', 'organization', 'claim'].map((type) => (
             <button
               key={type}
               className="px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors"
-              style={{ 
+              style={{
                 borderColor: getNodeColor(type),
                 color: getNodeColor(type),
                 backgroundColor: `${getNodeColor(type)}10`
@@ -281,29 +300,30 @@ export default function ExplorerPage() {
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-semibold text-secondary-900">{t.explorer.knowledge_graph}</h2>
             <div className="flex items-center gap-2">
-              <button className="p-2 hover:bg-secondary-100 rounded-lg transition-colors" title={t.explorer.zoom_in}>
+              <button onClick={zoomIn} className="p-2 hover:bg-cream-200 rounded-lg transition-colors" title={t.explorer.zoom_in}>
                 <svg className="w-5 h-5 text-secondary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                 </svg>
               </button>
-              <button className="p-2 hover:bg-secondary-100 rounded-lg transition-colors" title={t.explorer.zoom_out}>
+              <button onClick={zoomOut} className="p-2 hover:bg-cream-200 rounded-lg transition-colors" title={t.explorer.zoom_out}>
                 <svg className="w-5 h-5 text-secondary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
                 </svg>
               </button>
-              <button className="p-2 hover:bg-secondary-100 rounded-lg transition-colors" title={t.explorer.reset_view}>
+              <button onClick={resetView} className="p-2 hover:bg-cream-200 rounded-lg transition-colors" title={t.explorer.reset_view}>
                 <svg className="w-5 h-5 text-secondary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
               </button>
             </div>
           </div>
-          
+
           <GraphVisualization
-            nodes={searchQuery ? filteredNodes : DEMO_NODES}
-            edges={DEMO_EDGES}
+            nodes={visibleNodes}
+            edges={visibleEdges}
             selectedNode={selectedNode}
             onNodeClick={handleNodeClick}
+            zoom={zoom}
           />
 
           {/* Légende */}
@@ -316,13 +336,11 @@ export default function ExplorerPage() {
               { type: 'claim', labelKey: 'explorer.node_types.claim' },
             ].map((item) => (
               <span key={item.type} className="flex items-center gap-1.5">
-                <span 
+                <span
                   className="w-3 h-3 rounded-full"
                   style={{ backgroundColor: getNodeColor(item.type) }}
                 />
-                <span className="text-secondary-600">{String(
-                  item.labelKey.split('.').reduce((obj: unknown, k: string) => (obj as Record<string, unknown>)?.[k], t)
-                )}</span>
+                <span className="text-secondary-600">{resolvePath(t, item.labelKey)}</span>
               </span>
             ))}
           </div>
@@ -335,7 +353,7 @@ export default function ExplorerPage() {
             <div className="card-elevated p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-semibold text-secondary-900">{t.explorer.details}</h3>
-                <button 
+                <button
                   onClick={() => setSelectedNode(null)}
                   className="p-1 hover:bg-secondary-100 rounded"
                 >
@@ -344,7 +362,7 @@ export default function ExplorerPage() {
                   </svg>
                 </button>
               </div>
-              
+
               <div className="space-y-4">
                 <div>
                   <p className="text-sm text-secondary-500">{t.explorer.name}</p>
@@ -352,13 +370,15 @@ export default function ExplorerPage() {
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">{t.explorer.type}</p>
-                  <p className="font-medium text-secondary-900 capitalize">{selectedNodeData.type}</p>
+                  <p className="font-medium text-secondary-900">
+                    {t.explorer.node_types[selectedNodeData.type as keyof typeof t.explorer.node_types] ?? selectedNodeData.type}
+                  </p>
                 </div>
                 <div>
                   <p className="text-sm text-secondary-500">{t.explorer.score}</p>
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-secondary-900">{selectedNodeData.score}/100</span>
-                    <span 
+                    <span
                       className="px-2 py-0.5 text-xs font-medium rounded-full text-white"
                       style={{ backgroundColor: getScoreColor(selectedNodeData.score) }}
                     >
@@ -366,8 +386,8 @@ export default function ExplorerPage() {
                     </span>
                   </div>
                 </div>
-                
-                <button 
+
+                <button
                   className="btn-primary w-full mt-4"
                   onClick={() => router.push(`/search?q=${selectedNodeData.label}`)}
                 >
@@ -407,6 +427,7 @@ export default function ExplorerPage() {
             </div>
           </div>
         </div>
+      </div>
       </div>
     </Layout>
   );

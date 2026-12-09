@@ -1,7 +1,8 @@
 // Context provider pour la gestion de la langue
 // Permet de basculer entre FR et EN dans toute l'application
 
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
+import { useRouter } from 'next/router';
 import type { Locale } from '@/types';
 import frTranslations from '@/locales/fr.json';
 import enTranslations from '@/locales/en.json';
@@ -43,23 +44,41 @@ interface LanguageProviderProps {
  * Gère la locale active et les traductions
  */
 export function LanguageProvider({ children, initialLocale = 'fr' }: LanguageProviderProps) {
-  // État de la locale active.
-  // La locale initiale vient du routing i18n de Next.js (préfixe d'URL),
-  // ce qui garantit la cohérence entre l'URL et le contenu affiché.
+  const router = useRouter();
+  // La locale active vient du routing i18n de Next.js (préfixe d'URL).
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
 
+  // Le provider n'est pas remonté lors d'un changement de locale : sans cette
+  // synchronisation, l'URL passait en /en mais les textes restaient en français.
+  useEffect(() => {
+    const active = (router.locale as Locale | undefined) ?? initialLocale;
+    setLocaleState(active);
+    document.documentElement.lang = active;
+  }, [router.locale, initialLocale]);
+
   /**
-   * Change la locale et met à jour l'attribut HTML
+   * Change la locale, met à jour l'URL et mémorise la préférence.
+   * La navigation est centralisée ici pour éviter un double push.
    */
-  const setLocale = useCallback((newLocale: Locale) => {
-    setLocaleState(newLocale);
-    // Met à jour l'attribut lang du document pour l'accessibilité
-    document.documentElement.lang = newLocale;
-    // Stocke la préférence en localStorage
-    if (typeof window !== 'undefined') {
+  const setLocale = useCallback(
+    (newLocale: Locale) => {
+      setLocaleState(newLocale);
+      document.documentElement.lang = newLocale;
+
+      // Cookie lu par la détection de locale de Next.js
+      document.cookie = `NEXT_LOCALE=${newLocale};path=/;max-age=31536000;samesite=lax`;
       localStorage.setItem('openprovena-locale', newLocale);
-    }
-  }, []);
+
+      if (router.locale && router.locale !== newLocale) {
+        void router.push(
+          { pathname: router.pathname, query: router.query },
+          router.asPath,
+          { locale: newLocale }
+        );
+      }
+    },
+    [router]
+  );
 
   /**
    * Bascule entre FR et EN

@@ -2,6 +2,7 @@
 // Configure le provider de langue et le layout global
 
 import type { AppProps } from 'next/app';
+import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { LanguageProvider } from '@/contexts/LanguageContext';
 import type { Locale } from '@/types';
@@ -18,6 +19,9 @@ export default function App({ Component, pageProps }: AppProps) {
 
   return (
     <LanguageProvider initialLocale={locale}>
+      <Head>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+      </Head>
       <Component {...pageProps} />
     </LanguageProvider>
   );

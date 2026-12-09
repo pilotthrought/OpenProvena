@@ -14,10 +14,17 @@ const nextConfig = {
     localeDetection: false,
   },
 
-  // Note: le proxy API est géré par nginx (location /api/ -> backend:8000).
-  // En production standalone, les rewrites Next.js ne sont pas nécessaires.
+  // En production, nginx proxifie /api/ vers le backend (voir docker/conf.d).
+  // Ce rewrite sert au développement local (`npm run dev`) et reste inoffensif
+  // en production puisque nginx intercepte /api/ avant Next.js.
   async rewrites() {
-    return [];
+    const target = process.env.API_PROXY_TARGET || 'http://localhost:8000';
+    return [
+      {
+        source: '/api/:path*',
+        destination: `${target}/api/:path*`,
+      },
+    ];
   },
 
   // Configuration des en-têtes de sécurité
@@ -38,11 +45,6 @@ const nextConfig = {
             value: 'nosniff',
           },
           {
-            // Protection XSS moderne
-            key: 'X-XSS-Protection',
-            value: '1; mode=block',
-          },
-          {
             // Referrer Policy stricte
             key: 'Referrer-Policy',
             value: 'strict-origin-when-cross-origin',
@@ -50,7 +52,10 @@ const nextConfig = {
           {
             // Content Security Policy
             key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:; frame-ancestors 'none';",
+            // Les polices Google (Space Grotesk, Inter) sont chargées via
+            // fonts.googleapis.com / fonts.gstatic.com : sans ces sources, la
+            // typographie du thème serait bloquée par le navigateur.
+            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https:; frame-ancestors 'none';",
           },
           {
             // Permissions Policy
@@ -74,10 +79,6 @@ const nextConfig = {
   },
   // Compression automatique
   compress: true,
-  // Optimisation des dépendances
-  experimental: {
-    optimizePackageImports: ['recharts', 'd3', 'clsx'],
-  },
 };
 
 module.exports = nextConfig;

@@ -8,7 +8,8 @@
   <Attribution>OpenProvena</Attribution>
   <SyndicationRight>open</SyndicationRight>
   <AdultContent>false</AdultContent>
-  <Language>fr-*</Language>
+  <Language>fr</Language>
+  <Language>en</Language>
   <OutputEncoding>UTF-8</OutputEncoding>
   <InputEncoding>UTF-8</InputEncoding>
 </OpenSearchDescription>
