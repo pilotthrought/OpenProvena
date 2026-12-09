@@ -219,8 +219,8 @@ OPEN TRUST INFRASTRUCTURE
 1. **Clonez le dépôt**
 
 ```bash
-git clone https://github.com/openprovena/openprovena.git
-cd openprovena
+git clone https://github.com/pilotthrought/OpenProvena.git
+cd OpenProvena
 ```
 
 2. **Configurez l'environnement**
@@ -234,10 +234,20 @@ cp .env.example .env
 
 ```bash
 cd docker
-docker-compose up -d
+docker compose up -d
 ```
 
-4. **Accédez à l'application**
+4. **Activez HTTPS (production)**
+
+```bash
+# Une seule fois, après avoir pointé le DNS vers le serveur
+CERTBOT_EMAIL=admin@openprovena.org ./docker/init-letsencrypt.sh
+```
+
+Le renouvellement du certificat est ensuite automatique (service `certbot`).
+Voir [docs/INSTALLATION-DEBIAN.md](docs/INSTALLATION-DEBIAN.md) pour le dépannage.
+
+5. **Accédez à l'application**
 
 - Frontend: http://localhost:3000
 - API Docs: http://localhost:8000/docs
@@ -261,15 +271,26 @@ npm install
 npm run dev
 ```
 
+Le serveur de développement proxifie `/api/*` vers `http://localhost:8000`
+(configurable avec `API_PROXY_TARGET`). Aucun réglage nginx n'est nécessaire.
+
+**Tests et vérifications:**
+```bash
+# Backend (analyse, garde-fous SSRF, traductions)
+cd backend && python -m pytest -q
+
+# Frontend (types, lint, build de production)
+cd frontend && npx tsc --noEmit && npm run lint && npm run build
+```
+
 ---
 
 ## 📚 Documentation
 
-- [Documentation complète](./docs/)
-- [API Reference](./docs/api/)
-- [Guide d'installation](./docs/installation.md)
-- [Architecture technique](./docs/architecture.md)
-- [Guide de contribution](./CONTRIBUTING.md)
+- [Sommaire de la documentation](./docs/README.md)
+- [Guide d'installation Debian](./docs/INSTALLATION-DEBIAN.md)
+- [API Reference](https://openprovena.org/api/v1/docs) — OpenAPI généré par le backend
+- [Architecture](#-architecture)
 
 ---
 

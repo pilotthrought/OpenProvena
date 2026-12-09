@@ -14,14 +14,14 @@ export default function AboutPage() {
 
   return (
     <Layout>
-      <SEO 
+      <SEO
         title={t.about.title}
         description={t.about.subtitle}
         canonical="/about"
       />
-      
+
       {/* Hero Section */}
-      <section className="bg-gradient-to-b from-primary-50 to-white py-16 md:py-24">
+      <section className="relative bg-gradient-to-b from-cream-100 via-cream-50 to-cream-50 py-14 md:py-20">
         <div className="container-main">
           <h1 className="text-4xl md:text-5xl font-bold text-secondary-900 mb-6 text-center">
             {t.about.title}
@@ -33,26 +33,26 @@ export default function AboutPage() {
       </section>
 
       {/* Problème Section */}
-      <section className="py-16 md:py-20 bg-white">
+      <section className="pt-10 md:pt-14 pb-16 md:pb-20 bg-cream-50">
         <div className="container-main max-w-4xl">
           <div className="prose prose-lg max-w-none">
             <h2 className="text-2xl md:text-3xl font-bold text-secondary-900 mb-8">
               {t.about.problem_title}
             </h2>
-            
+
             <p className="text-secondary-600 mb-6 leading-relaxed">
               {t.about.problem_p1}</p>
-            
+
             <ul className="list-disc pl-6 mb-8 space-y-3 text-secondary-600">
               {t.about.problem_list.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
-            
+
             <p className="text-secondary-600 mb-6 leading-relaxed">
               {t.about.problem_p2}
             </p>
-            
+
             <p className="text-secondary-600 leading-relaxed font-semibold">
               {t.about.problem_p3}
             </p>
@@ -61,21 +61,21 @@ export default function AboutPage() {
       </section>
 
       {/* Solution Section */}
-      <section className="py-16 md:py-20 bg-secondary-50">
+      <section className="py-16 md:py-20 bg-cream-100">
         <div className="container-main max-w-4xl">
           <div className="prose prose-lg max-w-none">
             <h2 className="text-2xl md:text-3xl font-bold text-secondary-900 mb-8">
               {t.about.solution_title}
             </h2>
-            
+
             <p className="text-secondary-600 mb-6 leading-relaxed">
               {t.about.solution_p1}
             </p>
-            
+
             <p className="text-secondary-600 mb-6 leading-relaxed">
               {t.about.solution_p2}
             </p>
-            
+
             <ul className="list-disc pl-6 mb-8 space-y-3 text-secondary-600">
               {t.about.solution_list.map((item) => (
                 <li key={item}>{item}</li>
@@ -86,14 +86,14 @@ export default function AboutPage() {
       </section>
 
       {/* Principes Section */}
-      <section className="py-16 md:py-20 bg-white">
+      <section className="py-16 md:py-20 bg-cream-50">
         <div className="container-main max-w-4xl">
           <div className="prose prose-lg max-w-none">
             <h2 className="text-2xl md:text-3xl font-bold text-secondary-900 mb-8">
               {t.about.principles_title}
             </h2>
-            
-            <div className="bg-primary-50 border-l-4 border-primary-600 p-6 rounded-r-lg mb-8">
+
+            <div className="bg-primary-50 border-l-4 border-primary-500 p-6 rounded-r-xl mb-8">
               <p className="text-secondary-700 leading-relaxed text-lg italic">
                 {t.about.principles_quote}</p>
             </div>
@@ -102,17 +102,17 @@ export default function AboutPage() {
       </section>
 
       {/* Fonctionnement Section */}
-      <section className="py-16 md:py-20 bg-secondary-50">
+      <section className="py-16 md:py-20 bg-cream-100">
         <div className="container-main">
           <h2 className="text-2xl md:text-3xl font-bold text-secondary-900 mb-12 text-center">
             {t.about.how_works_title}
           </h2>
-          
+
           <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
             {/* Fonctionnalité 1 */}
-            <div className="bg-white rounded-2xl p-8 shadow-md text-center">
-              <div className="w-16 h-16 mx-auto mb-6 bg-primary-100 rounded-2xl flex items-center justify-center">
-                <svg className="w-8 h-8 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="bg-white rounded-2xl p-8 shadow-card border border-secondary-200 text-center">
+              <div className="w-16 h-16 mx-auto mb-6 bg-primary-100 rounded-2xl flex items-center justify-center text-primary-700">
+                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
               </div>
@@ -123,9 +123,9 @@ export default function AboutPage() {
             </div>
 
             {/* Fonctionnalité 2 */}
-            <div className="bg-white rounded-2xl p-8 shadow-md text-center">
-              <div className="w-16 h-16 mx-auto mb-6 bg-primary-100 rounded-2xl flex items-center justify-center">
-                <svg className="w-8 h-8 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="bg-white rounded-2xl p-8 shadow-card border border-secondary-200 text-center">
+              <div className="w-16 h-16 mx-auto mb-6 bg-primary-100 rounded-2xl flex items-center justify-center text-primary-700">
+                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                 </svg>
               </div>
@@ -136,9 +136,9 @@ export default function AboutPage() {
             </div>
 
             {/* Fonctionnalité 3 */}
-            <div className="bg-white rounded-2xl p-8 shadow-md text-center">
-              <div className="w-16 h-16 mx-auto mb-6 bg-primary-100 rounded-2xl flex items-center justify-center">
-                <svg className="w-8 h-8 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="bg-white rounded-2xl p-8 shadow-card border border-secondary-200 text-center">
+              <div className="w-16 h-16 mx-auto mb-6 bg-primary-100 rounded-2xl flex items-center justify-center text-primary-700">
+                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
               </div>
@@ -152,7 +152,7 @@ export default function AboutPage() {
       </section>
 
       {/* Open Source Section */}
-      <section className="py-16 md:py-20 bg-primary-600">
+      <section className="py-16 md:py-20 bg-gradient-to-br from-primary-500 to-primary-600">
         <div className="container-main text-center">
           <h2 className="text-2xl md:text-3xl font-bold text-white mb-6">
             {t.about.opensource_title}
@@ -162,7 +162,7 @@ export default function AboutPage() {
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <a
-              href="https://github.com/pilotthrought/Openprovena"
+              href="https://github.com/pilotthrought/OpenProvena"
               target="_blank"
               rel="noopener noreferrer"
               className="px-8 py-4 bg-white text-primary-700 font-semibold rounded-xl hover:bg-primary-50 transition-colors duration-200 flex items-center gap-2"
@@ -185,10 +185,10 @@ export default function AboutPage() {
           <p className="text-secondary-300 mb-8 max-w-2xl mx-auto">
             {t.about.contribute_text}
           </p>
-          
+
           <div className="flex flex-wrap justify-center gap-4">
             <a
-              href="https://github.com/pilotthrought/Openprovena"
+              href="https://github.com/pilotthrought/OpenProvena"
               target="_blank"
               rel="noopener noreferrer"
               className="px-8 py-4 bg-secondary-800 font-semibold rounded-xl hover:bg-secondary-700 transition-colors duration-200 flex items-center gap-2"

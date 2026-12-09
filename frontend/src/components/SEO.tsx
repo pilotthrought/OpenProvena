@@ -3,6 +3,7 @@
 
 import React from 'react';
 import Head from 'next/head';
+import { useRouter } from 'next/router';
 import { useLanguage } from '@/contexts/LanguageContext';
 import type { Locale } from '@/types';
 
@@ -27,7 +28,7 @@ const ORGANIZATION_SCHEMA = {
   logo: 'https://openprovena.org/logo.png',
   description: 'Open standard for assessing information credibility',
   sameAs: [
-    'https://github.com/openprovena/openprovena',
+    'https://github.com/pilotthrought/OpenProvena',
     'https://twitter.com/openprovena',
     'https://linkedin.com/company/openprovena',
   ],
@@ -64,11 +65,18 @@ export default function SEO({
   locale,
 }: SEOProps) {
   const { t, locale: activeLocale } = useLanguage();
+  const router = useRouter();
   const effectiveLocale = locale ?? activeLocale ?? 'fr';
 
-  // Construit le titre complet
-  const pageTitle = title 
-    ? `${title} | OpenProvena`
+  // URL de la page courante, préfixée par la locale active
+  const path = router.asPath.split('?')[0];
+  const localizedPath = (target: string) => `https://openprovena.org/${target}${path === '/' ? '' : path}`;
+
+  // Construit le titre complet sans dupliquer le nom du site
+  const pageTitle = title
+    ? title.includes('OpenProvena')
+      ? title
+      : `${title} | OpenProvena`
     : t.meta.title;
 
   // Utilise les meta descriptions du contexte ou celles passées en props
@@ -76,7 +84,7 @@ export default function SEO({
   const metaKeywords = keywords || t.meta.keywords;
 
   // URL canonique complète
-  const canonicalUrl = canonical 
+  const canonicalUrl = canonical
     ? `https://openprovena.org${canonical}`
     : 'https://openprovena.org';
 
@@ -89,10 +97,15 @@ export default function SEO({
       <meta name="author" content="OpenProvena" />
       <meta name="robots" content="index, follow" />
       <meta name="language" content={effectiveLocale.toUpperCase()} />
-      
+
       {/* Canonical URL */}
       <link rel="canonical" href={canonicalUrl} />
-      
+
+      {/* Alternates pour les moteurs de recherche multilingues */}
+      <link rel="alternate" hrefLang="fr" href={localizedPath('fr')} />
+      <link rel="alternate" hrefLang="en" href={localizedPath('en')} />
+      <link rel="alternate" hrefLang="x-default" href={localizedPath('fr')} />
+
       {/* Open Graph */}
       <meta property="og:type" content={ogType} />
       <meta property="og:title" content={pageTitle} />
@@ -101,7 +114,7 @@ export default function SEO({
       <meta property="og:site_name" content="OpenProvena" />
       <meta property="og:image" content={ogImage} />
       <meta property="og:locale" content={effectiveLocale === 'fr' ? 'fr_FR' : 'en_US'} />
-      
+
       {/* Twitter Card */}
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:site" content="@openprovena" />
@@ -109,20 +122,20 @@ export default function SEO({
       <meta name="twitter:title" content={pageTitle} />
       <meta name="twitter:description" content={metaDescription} />
       <meta name="twitter:image" content={ogImage} />
-      
+
       {/* Favicon et icônes */}
       <link rel="icon" href="/favicon.ico" sizes="any" />
       <link rel="icon" href="/icon.svg" type="image/svg+xml" />
       <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-      
+
       {/* Theme color pour mobile */}
-      <meta name="theme-color" content="#2563eb" />
-      <meta name="msapplication-TileColor" content="#2563eb" />
-      
+      <meta name="theme-color" content="#f97316" />
+      <meta name="msapplication-TileColor" content="#f97316" />
+
       {/* Geo tags */}
       <meta name="geo.region" content="FR" />
       <meta name="geo.placename" content="OpenProvena" />
-      
+
       {/* Schema.org JSON-LD */}
       <script
         type="application/ld+json"
@@ -136,7 +149,7 @@ export default function SEO({
           __html: JSON.stringify(WEBAPP_SCHEMA),
         }}
       />
-      
+
       {/* Schema BreadcrumbList */}
       <script
         type="application/ld+json"

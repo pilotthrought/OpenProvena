@@ -2,7 +2,9 @@
 // Carte de présentation des fonctionnalités
 
 import React from 'react';
+import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { resolvePath } from '@/lib/i18n';
 
 interface FeatureCardProps {
   title: string;
@@ -25,7 +27,7 @@ export default function FeatureCard({
 }: FeatureCardProps) {
   const { t } = useLanguage();
   const content = (
-    <div 
+    <div
       className={`
         card-elevated p-6
         group cursor-pointer
@@ -35,28 +37,28 @@ export default function FeatureCard({
       `}
     >
       {/* Icône */}
-      <div className="w-14 h-14 mb-5 rounded-xl bg-gradient-to-br from-primary-100 to-primary-50 flex items-center justify-center text-primary-600 group-hover:from-primary-200 group-hover:to-primary-100 transition-all duration-300">
+      <div className="w-14 h-14 mb-5 rounded-2xl bg-primary-100 flex items-center justify-center text-primary-700 group-hover:bg-primary-500 group-hover:text-white transition-all duration-300">
         {icon}
       </div>
-      
+
       {/* Titre */}
-      <h3 className="text-xl font-semibold text-secondary-900 mb-2 group-hover:text-primary-700 transition-colors duration-200">
+      <h3 className="font-display text-lg font-bold text-secondary-900 mb-2 group-hover:text-primary-700 transition-colors duration-200">
         {title}
       </h3>
-      
+
       {/* Description */}
       <p className="text-secondary-600 leading-relaxed">
         {description}
       </p>
-      
+
       {/* Indicateur de lien */}
       {link && (
         <div className="mt-4 flex items-center text-primary-600 font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-200">
           <span>{t.common.learn_more}</span>
-          <svg 
-            className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform duration-200" 
-            fill="none" 
-            stroke="currentColor" 
+          <svg
+            className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform duration-200"
+            fill="none"
+            stroke="currentColor"
             viewBox="0 0 24 24"
           >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -66,12 +68,11 @@ export default function FeatureCard({
     </div>
   );
 
-  // Si un lien est fourni, wrap dans un Link
   if (link) {
     return (
-      <a href={link} className="block">
+      <Link href={link} className="block">
         {content}
-      </a>
+      </Link>
     );
   }
 
@@ -82,9 +83,7 @@ export default function FeatureCard({
  * Résout une clé de traduction (ex: 'hero.trust_analysis') dans l'objet de traductions
  */
 function getLabel(t: Record<string, unknown>, key: string): string {
-  // @ts-expect-error - Navigation dynamique dans l'objet
-  const value = key.split('.').reduce((obj, k) => obj?.[k], t);
-  return typeof value === 'string' ? value : key;
+  return resolvePath(t, key);
 }
 
 /**

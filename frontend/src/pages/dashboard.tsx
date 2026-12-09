@@ -7,7 +7,7 @@ import Layout from '@/components/Layout';
 import SEO from '@/components/SEO';
 import TrustScore from '@/components/TrustScore';
 import { useLanguage } from '@/contexts/LanguageContext';
-import frTranslations from '@/locales/fr.json';
+import { resolvePath, interpolate, formatDate } from '@/lib/i18n';
 
 /**
  * Données de démonstration pour le dashboard
@@ -47,40 +47,37 @@ const TRENDING_NARRATIVES = [
 ];
 
 /**
- * Formatte un nombre avec des séparateurs de milliers
+ * Formatte un nombre de façon compacte et localisée (« 1,5 M » / « 1.5M »)
  */
-function formatNumber(num: number): string {
-  if (num >= 1000000) {
-    return (num / 1000000).toFixed(1) + 'M';
-  }
-  if (num >= 1000) {
-    return (num / 1000).toFixed(1) + 'K';
-  }
-  return num.toString();
+function formatNumber(num: number, locale: string): string {
+  return new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-US', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(num);
 }
 
 /**
- * Formatte une date relative
+ * Formatte une date relative dans la langue active
  */
-function formatRelativeTime(dateStr: string, locale: string, t: typeof frTranslations): string {
+function formatRelativeTime(
+  dateStr: string,
+  locale: 'fr' | 'en',
+  dictionary: Record<string, unknown>
+): string {
   const date = new Date(dateStr);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
+  const diffMins = Math.floor((Date.now() - date.getTime()) / 60000);
 
-  const getLabel = (key: string): string => {
-    // @ts-expect-error - Navigation dynamique dans l'objet
-    const value = key.split('.').reduce((obj, k) => obj?.[k], t);
-    return typeof value === 'string' ? value : key;
-  };
-
-  if (diffMins < 1) return getLabel('dashboard.just_now');
-  if (diffMins < 60) return getLabel('dashboard.minutes_ago').replace('{n}', String(diffMins));
+  if (diffMins < 1) return resolvePath(dictionary, 'dashboard.just_now');
+  if (diffMins < 60) {
+    return interpolate(resolvePath(dictionary, 'dashboard.minutes_ago'), { n: diffMins });
+  }
 
   const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) return getLabel('dashboard.hours_ago').replace('{n}', String(diffHours));
+  if (diffHours < 24) {
+    return interpolate(resolvePath(dictionary, 'dashboard.hours_ago'), { n: diffHours });
+  }
 
-  return date.toLocaleDateString(locale === 'fr' ? 'fr-FR' : 'en-US');
+  return formatDate(date, locale);
 }
 /**
  * Page Dashboard
@@ -90,16 +87,17 @@ export default function DashboardPage() {
 
   return (
     <Layout>
-      <SEO 
+      <SEO
         title={t.dashboard.title}
         description={t.dashboard.overview}
         canonical="/dashboard"
       />
-      
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-secondary-900 mb-2">
-          {t.dashboard.title}
+
+      <div className="container-main py-8">
+            {/* Header */}
+            <div className="mb-8">
+              <h1 className="text-3xl font-bold text-secondary-900 mb-2">
+                {t.dashboard.title}
         </h1>
         <p className="text-secondary-600">
           {t.dashboard.overview}
@@ -114,7 +112,7 @@ export default function DashboardPage() {
             <div>
               <p className="text-sm text-secondary-500 mb-1">{t.dashboard.total_analyses}</p>
               <p className="text-3xl font-bold text-secondary-900">
-                {formatNumber(STATS.total_analyses)}
+                {formatNumber(STATS.total_analyses, locale)}
               </p>
               <p className="text-sm text-emerald-600 mt-1 flex items-center gap-1">
                 <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
@@ -160,7 +158,7 @@ export default function DashboardPage() {
             <div>
               <p className="text-sm text-secondary-500 mb-1">{t.dashboard.sources_monitored}</p>
               <p className="text-3xl font-bold text-secondary-900">
-                {formatNumber(STATS.sources_monitored)}
+                {formatNumber(STATS.sources_monitored, locale)}
               </p>
               <p className="text-sm text-emerald-600 mt-1 flex items-center gap-1">
                 <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
@@ -183,7 +181,7 @@ export default function DashboardPage() {
             <div>
               <p className="text-sm text-secondary-500 mb-1">{t.dashboard.active_users}</p>
               <p className="text-3xl font-bold text-secondary-900">
-                {formatNumber(STATS.active_users)}
+                {formatNumber(STATS.active_users, locale)}
               </p>
               <p className="text-sm text-emerald-600 mt-1 flex items-center gap-1">
                 <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
@@ -211,7 +209,7 @@ export default function DashboardPage() {
                 <h2 className="text-lg font-semibold text-secondary-900">
                   {t.dashboard.recent_analyses}
                 </h2>
-                <Link 
+                <Link
                   href="/search"
                   className="text-sm text-primary-600 hover:text-primary-700 font-medium"
                 >
@@ -221,22 +219,22 @@ export default function DashboardPage() {
             </div>
             <div className="divide-y divide-secondary-200">
               {RECENT_ANALYSES.map((analysis) => (
-                <div 
+                <div
                   key={analysis.id}
                   className="p-4 hover:bg-secondary-50 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
-                      <TrustScore 
-                        score={analysis.score} 
-                        showLabel={false} 
+                      <TrustScore
+                        score={analysis.score}
+                        showLabel={false}
                         showBadge={false}
                         size="small"
                       />
                       <div>
                         <p className="font-medium text-secondary-900">{analysis.domain}</p>
-                        <p className="text-sm text-secondary-500 capitalize">
-                          {analysis.category}
+                        <p className="text-sm text-secondary-500">
+                          {t.categories[analysis.category as keyof typeof t.categories] ?? analysis.category}
                         </p>
                       </div>
                     </div>
@@ -267,7 +265,7 @@ export default function DashboardPage() {
                   <div className="flex-1">
                     <p className="font-medium text-secondary-900">{narrative.title}</p>
                     <p className="text-sm text-secondary-500">
-                      {t.dashboard.sources_count.replace('{n}', String(narrative.sources))}
+                      {interpolate(t.dashboard.sources_count, { n: narrative.sources })}
                     </p>
                   </div>
                   <div className="ml-4">
@@ -304,7 +302,7 @@ export default function DashboardPage() {
                   <p className="text-sm text-secondary-500">{t.dashboard.new_analysis_desc}</p>
                 </div>
               </Link>
-              
+
               <Link
                 href="/explorer"
                 className="flex items-center gap-3 p-3 rounded-lg bg-secondary-50 hover:bg-secondary-100 transition-colors"
@@ -322,6 +320,7 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+      </div>
       </div>
     </Layout>
   );
