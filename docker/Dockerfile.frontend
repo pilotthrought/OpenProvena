@@ -53,9 +53,10 @@ USER nextjs
 # Port d'exposition
 EXPOSE 3000
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost:3000 || exit 1
+# Health check : requête HTTP réelle en IPv4. `wget --spider` échoue ici
+# (busybox résout ::1 d'abord, Next n'écoute qu'en IPv4).
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+    CMD node -e "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
 # Commande de démarrage
 ENV PORT=3000
