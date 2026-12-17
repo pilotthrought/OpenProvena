@@ -14,7 +14,9 @@ services:
       dockerfile: docker/Dockerfile.frontend
     container_name: openprovena-frontend
     ports:
-      - "3000:3000"
+      # Nginx joint le conteneur par le réseau Docker : l'exposition sur
+      # l'hôte ne sert qu'au débogage, via un tunnel SSH.
+      - "127.0.0.1:3000:3000"
     environment:
       - NODE_ENV=production
       - NEXT_PUBLIC_APP_URL=https://${DOMAIN:-openprovena.org}
@@ -42,7 +44,7 @@ services:
       dockerfile: docker/Dockerfile.backend
     container_name: openprovena-backend
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     # Toute la configuration applicative vient du .env de la racine
     # (SECRET_KEY, DEBUG, CORS_ORIGINS, WHOIS_API_KEY, LOG_LEVEL…).
     # `required: false` : le conteneur démarre avec les valeurs par défaut si
@@ -56,7 +58,7 @@ services:
       # Topologie interne du réseau Docker : toujours prioritaire sur .env,
       # dont les URLs visent localhost (utiles seulement hors Docker).
       - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-openprovena}
-      - REDIS_URL=redis://redis:6379/0
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-}@redis:6379/0
       - NEO4J_URL=bolt://neo4j:7687
       - NEO4J_USER=${NEO4J_USER:-neo4j}
       - NEO4J_PASSWORD=${NEO4J_PASSWORD:-password}
@@ -91,7 +93,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     networks:
       - openprovena-network
     restart: unless-stopped
@@ -117,8 +119,8 @@ services:
     volumes:
       - neo4j_data:/data
     ports:
-      - "7474:7474"
-      - "7687:7687"
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
     networks:
       - openprovena-network
     restart: unless-stopped
@@ -135,16 +137,27 @@ services:
   redis:
     image: redis:7-alpine
     container_name: openprovena-redis
-    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    # Mot de passe optionnel : `--requirepass ""` désactive l'authentification,
+    # ce qui laisse le développement local fonctionner sans .env. Les clients
+    # reçoivent le même mot de passe dans leur URL (voir REDIS_URL plus bas).
+    # `--requirepass` n'est ajouté que si le mot de passe est défini : en
+    # interpolation directe, une valeur vide fait avaler `--maxmemory` par
+    # l'option. Le `$$` laisse le shell du conteneur évaluer la condition, donc
+    # le mot de passe n'apparaît pas dans la configuration rendue.
+    command: ['sh', '-c', 'exec redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru $${REDIS_PASSWORD:+--requirepass "$$REDIS_PASSWORD"}']
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
     volumes:
       - redis_data:/data
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     networks:
       - openprovena-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      # `redis-cli ping` sans `-a` renvoie NOAUTH dès qu'un mot de passe est
+      # défini : le conteneur serait « unhealthy » alors que Redis répond.
+      test: ["CMD-SHELL", "if [ -n \"$$REDIS_PASSWORD\" ]; then redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping; else redis-cli ping; fi | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -164,7 +177,7 @@ services:
     volumes:
       - elasticsearch_data:/usr/share/elasticsearch/data
     ports:
-      - "9200:9200"
+      - "127.0.0.1:9200:9200"
     networks:
       - openprovena-network
     restart: unless-stopped
@@ -192,9 +205,9 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/openprovena
-      - REDIS_URL=redis://redis:6379/0
-      - CELERY_BROKER_URL=redis://redis:6379/1
-      - CELERY_RESULT_BACKEND=redis://redis:6379/2
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-}@redis:6379/0
+      - CELERY_BROKER_URL=redis://:${REDIS_PASSWORD:-}@redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://:${REDIS_PASSWORD:-}@redis:6379/2
     depends_on:
       postgres:
         condition: service_healthy
@@ -278,7 +291,7 @@ services:
       - '--web.console.libraries=/usr/share/prometheus/console_libraries'
       - '--web.console.templates=/usr/share/prometheus/consoles'
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     networks:
       - openprovena-network
     restart: unless-stopped
@@ -296,7 +309,7 @@ services:
     volumes:
       - grafana_data:/var/lib/grafana
     ports:
-      - "3030:3000"
+      - "127.0.0.1:3030:3000"
     depends_on:
       - prometheus
     networks:
