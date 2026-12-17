@@ -151,6 +151,10 @@ export default function SearchPage() {
         title={t.search.title}
         description={t.search.subtitle}
         canonical="/search"
+        // Page de résultats : aucune valeur d'indexation, et une URL par
+        // requête. La page étant statique, `router.query` n'est pas connu au
+        // moment où le HTML est produit : le noindex doit être inconditionnel.
+        noindex
       />
 
       {/* Header de recherche */}

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://openprovena.org</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://openprovena.org"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openprovena.org/en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openprovena.org"/>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://openprovena.org/en</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://openprovena.org"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openprovena.org/en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openprovena.org"/>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://openprovena.org/explorer</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://openprovena.org/explorer"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openprovena.org/en/explorer"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openprovena.org/explorer"/>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://openprovena.org/en/explorer</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://openprovena.org/explorer"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openprovena.org/en/explorer"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openprovena.org/explorer"/>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://openprovena.org/docs</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://openprovena.org/docs"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openprovena.org/en/docs"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openprovena.org/docs"/>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://openprovena.org/en/docs</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://openprovena.org/docs"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openprovena.org/en/docs"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openprovena.org/docs"/>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://openprovena.org/docs/ai-detection</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://openprovena.org/docs/ai-detection"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openprovena.org/en/docs/ai-detection"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openprovena.org/docs/ai-detection"/>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://openprovena.org/en/docs/ai-detection</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://openprovena.org/docs/ai-detection"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openprovena.org/en/docs/ai-detection"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openprovena.org/docs/ai-detection"/>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://openprovena.org/about</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://openprovena.org/about"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openprovena.org/en/about"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openprovena.org/about"/>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://openprovena.org/en/about</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://openprovena.org/about"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openprovena.org/en/about"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openprovena.org/about"/>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+</urlset>
