@@ -14,7 +14,9 @@ services:
       dockerfile: docker/Dockerfile.frontend
     container_name: openprovena-frontend
     ports:
-      - "3000:3000"
+      # Nginx joint le conteneur par le réseau Docker : l'exposition sur
+      # l'hôte ne sert qu'au débogage, via un tunnel SSH.
+      - "127.0.0.1:3000:3000"
     environment:
       - NODE_ENV=production
       - NEXT_PUBLIC_APP_URL=https://${DOMAIN:-openprovena.org}
@@ -42,7 +44,7 @@ services:
       dockerfile: docker/Dockerfile.backend
     container_name: openprovena-backend
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     # Toute la configuration applicative vient du .env de la racine
     # (SECRET_KEY, DEBUG, CORS_ORIGINS, WHOIS_API_KEY, LOG_LEVEL…).
     # `required: false` : le conteneur démarre avec les valeurs par défaut si
@@ -91,7 +93,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     networks:
       - openprovena-network
     restart: unless-stopped
@@ -117,8 +119,8 @@ services:
     volumes:
       - neo4j_data:/data
     ports:
-      - "7474:7474"
-      - "7687:7687"
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
     networks:
       - openprovena-network
     restart: unless-stopped
@@ -139,7 +141,7 @@ services:
     volumes:
       - redis_data:/data
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     networks:
       - openprovena-network
     restart: unless-stopped
@@ -164,7 +166,7 @@ services:
     volumes:
       - elasticsearch_data:/usr/share/elasticsearch/data
     ports:
-      - "9200:9200"
+      - "127.0.0.1:9200:9200"
     networks:
       - openprovena-network
     restart: unless-stopped
@@ -263,7 +265,7 @@ services:
       - '--web.console.libraries=/usr/share/prometheus/console_libraries'
       - '--web.console.templates=/usr/share/prometheus/consoles'
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     networks:
       - openprovena-network
     restart: unless-stopped
@@ -281,7 +283,7 @@ services:
     volumes:
       - grafana_data:/var/lib/grafana
     ports:
-      - "3030:3000"
+      - "127.0.0.1:3030:3000"
     depends_on:
       - prometheus
     networks:
