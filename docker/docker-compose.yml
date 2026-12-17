@@ -61,7 +61,7 @@ services:
       - REDIS_URL=redis://:${REDIS_PASSWORD:-}@redis:6379/0
       - NEO4J_URL=bolt://neo4j:7687
       - NEO4J_USER=${NEO4J_USER:-neo4j}
-      - NEO4J_PASSWORD=${NEO4J_PASSWORD:-password}
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD:?NEO4J_PASSWORD doit être défini dans .env}
     depends_on:
       postgres:
         condition: service_healthy
@@ -111,7 +111,9 @@ services:
     image: neo4j:5.19-community
     container_name: openprovena-neo4j
     environment:
-      - NEO4J_AUTH=neo4j/${NEO4J_PASSWORD:-password}
+      # Aucun mot de passe par défaut : `NEO4J_PASSWORD` doit être défini dans
+      # .env, sinon Compose refuse de démarrer avec un message explicite.
+      - NEO4J_AUTH=neo4j/${NEO4J_PASSWORD:?NEO4J_PASSWORD doit être défini dans .env}
       - NEO4J_PLUGINS=["apoc"]
       - server.memory.heap.initial_size=256m
       - server.memory.heap.max_size=512m
@@ -125,7 +127,9 @@ services:
       - openprovena-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "wget --spider --quiet http://localhost:7474 || true"]
+      # `|| true` rendait ce test toujours vert. cypher-shell vérifie la base et
+      # l'authentification : un mot de passe divergent devient visible.
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p \"$${NEO4J_AUTH#neo4j/}\" 'RETURN 1' || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -170,7 +174,14 @@ services:
     container_name: openprovena-elasticsearch
     environment:
       - discovery.type=single-node
-      - xpack.security.enabled=false
+      # Sécurité activée : le mot de passe du compte `elastic` est obligatoire,
+      # même depuis le réseau Docker. TLS HTTP désactivé : le port n'écoute que
+      # sur la boucle locale et activer TLS imposerait des certificats aux clients.
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=false
+      - xpack.security.transport.ssl.enabled=false
+      - xpack.security.enrollment.enabled=false
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?ELASTIC_PASSWORD doit être défini dans .env}
       - ES_JAVA_OPTS=-Xms1g -Xmx1g
       - cluster.name=openprovena
       - node.name=openprovena-node-1
@@ -182,7 +193,7 @@ services:
       - openprovena-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      test: ["CMD-SHELL", "curl -fs -u elastic:$$ELASTIC_PASSWORD http://localhost:9200/_cluster/health || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 5
