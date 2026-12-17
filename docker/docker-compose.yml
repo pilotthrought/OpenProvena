@@ -196,6 +196,12 @@ services:
       context: ..
       dockerfile: docker/Dockerfile.backend
     command: celery -A app.celery_app worker --loglevel=info --concurrency=4
+    # Sans ce fichier, le worker n'hérite pas de SECRET_KEY et refuse de
+    # démarrer (validation ajoutée dans app/core/config.py) : il bouclerait au
+    # redémarrage alors que le backend, lui, lit bien ../.env.
+    env_file:
+      - path: ../.env
+        required: false
     environment:
       - PYTHONUNBUFFERED=1
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/openprovena
@@ -210,6 +216,15 @@ services:
     networks:
       - openprovena-network
     restart: unless-stopped
+    # Le worker hérite du HEALTHCHECK de l'image backend, qui interroge le
+    # port 8000 : un worker Celery n'écoute pas en HTTP, il était donc
+    # « unhealthy » en permanence. On interroge le worker lui-même.
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     deploy:
       replicas: 2
 
