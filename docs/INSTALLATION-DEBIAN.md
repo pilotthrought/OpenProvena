@@ -128,24 +128,22 @@ DEBUG=false
 # CORS - ajoutez votre domaine
 CORS_ORIGINS=http://localhost:3000,https://openprovena.org
 
-# Identifiants des conteneurs (POSTGRES_*, NEO4J_PASSWORD). Sur une base déjà
+# Identifiants des conteneurs (POSTGRES_*, REDIS_PASSWORD). Sur une base déjà
 # initialisée, les changer ici ne change pas le mot de passe stocké dans le
 # volume : voir la note ci-dessous.
 ```
 
-> `DATABASE_URL`, `REDIS_URL` et `NEO4J_URL` ne servent qu'en dehors de Docker.
-> Sous Docker, le compose construit les URLs internes (`postgres`, `redis`,
-> `neo4j`) à partir des variables `POSTGRES_*` et `NEO4J_*` : `localhost` dans
+> `DATABASE_URL` et `REDIS_URL` ne servent qu'en dehors de Docker.
+> Sous Docker, le compose construit les URLs internes (`postgres`, `redis`)
+> à partir des variables `POSTGRES_*` et `REDIS_PASSWORD` : `localhost` dans
 > le conteneur désignerait le conteneur lui-même.
 
 > **Changer un mot de passe sur une base existante** ne suffit pas à modifier
-> le volume. Exécutez d'abord la commande SQL/cypher correspondante :
+> le volume. Exécutez d'abord la commande SQL correspondante :
 >
 > ```bash
 > docker compose exec postgres psql -U postgres \
 >   -c "ALTER USER postgres PASSWORD 'nouveau-mot-de-passe';"
-> docker compose exec neo4j cypher-shell -u neo4j -p password \
->   "ALTER USER neo4j SET PASSWORD FROM 'password' TO 'nouveau'"
 > ```
 >
 > Sinon le conteneur garde l'ancien mot de passe et le backend ne peut plus se
@@ -170,10 +168,8 @@ Tous les services devraient être "Up" :
 NAME                    STATUS
 openprovena-backend     Up
 openprovena-celery     Up
-openprovena-elasticsearch   Up
 openprovena-frontend   Up
 openprovena-grafana    Up
-openprovena-neo4j      Up
 openprovena-nginx      Up
 openprovena-postgres    Up
 openprovena-prometheus  Up
@@ -187,7 +183,6 @@ openprovena-redis      Up
 | Site web | http://localhost:3000 | - |
 | API | http://localhost:8000/docs | - |
 | Grafana | http://localhost:3030 | admin/admin |
-| Neo4j | http://localhost:7474 | neo4j/password |
 | Prometheus | http://localhost:9090 | - |
 
 ## Étape 7 : Configuration du pare-feu
