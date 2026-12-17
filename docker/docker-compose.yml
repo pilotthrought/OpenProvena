@@ -59,15 +59,10 @@ services:
       # dont les URLs visent localhost (utiles seulement hors Docker).
       - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-openprovena}
       - REDIS_URL=redis://:${REDIS_PASSWORD:-}@redis:6379/0
-      - NEO4J_URL=bolt://neo4j:7687
-      - NEO4J_USER=${NEO4J_USER:-neo4j}
-      - NEO4J_PASSWORD=${NEO4J_PASSWORD:?NEO4J_PASSWORD doit être défini dans .env}
     depends_on:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      neo4j:
         condition: service_healthy
     networks:
       - openprovena-network
@@ -105,37 +100,6 @@ services:
       start_period: 10s
 
   # ==========================================
-  # Neo4j - Graph Database
-  # ==========================================
-  neo4j:
-    image: neo4j:5.19-community
-    container_name: openprovena-neo4j
-    environment:
-      # Aucun mot de passe par défaut : `NEO4J_PASSWORD` doit être défini dans
-      # .env, sinon Compose refuse de démarrer avec un message explicite.
-      - NEO4J_AUTH=neo4j/${NEO4J_PASSWORD:?NEO4J_PASSWORD doit être défini dans .env}
-      - NEO4J_PLUGINS=["apoc"]
-      - server.memory.heap.initial_size=256m
-      - server.memory.heap.max_size=512m
-      - NEO4J_dbms_security_procedures_unrestricted=apoc.*
-    volumes:
-      - neo4j_data:/data
-    ports:
-      - "127.0.0.1:7474:7474"
-      - "127.0.0.1:7687:7687"
-    networks:
-      - openprovena-network
-    restart: unless-stopped
-    healthcheck:
-      # `|| true` rendait ce test toujours vert. cypher-shell vérifie la base et
-      # l'authentification : un mot de passe divergent devient visible.
-      test: ["CMD-SHELL", "cypher-shell -u neo4j -p \"$${NEO4J_AUTH#neo4j/}\" 'RETURN 1' || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 60s
-
-  # ==========================================
   # Redis - Cache
   # ==========================================
   redis:
@@ -165,39 +129,6 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
-
-  # ==========================================
-  # Elasticsearch - Recherche
-  # ==========================================
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.12.0
-    container_name: openprovena-elasticsearch
-    environment:
-      - discovery.type=single-node
-      # Sécurité activée : le mot de passe du compte `elastic` est obligatoire,
-      # même depuis le réseau Docker. TLS HTTP désactivé : le port n'écoute que
-      # sur la boucle locale et activer TLS imposerait des certificats aux clients.
-      - xpack.security.enabled=true
-      - xpack.security.http.ssl.enabled=false
-      - xpack.security.transport.ssl.enabled=false
-      - xpack.security.enrollment.enabled=false
-      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?ELASTIC_PASSWORD doit être défini dans .env}
-      - ES_JAVA_OPTS=-Xms1g -Xmx1g
-      - cluster.name=openprovena
-      - node.name=openprovena-node-1
-    volumes:
-      - elasticsearch_data:/usr/share/elasticsearch/data
-    ports:
-      - "127.0.0.1:9200:9200"
-    networks:
-      - openprovena-network
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fs -u elastic:$$ELASTIC_PASSWORD http://localhost:9200/_cluster/health || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 60s
 
   # ==========================================
   # Worker Celery - Tâches asynchrones
@@ -333,11 +264,7 @@ services:
 volumes:
   postgres_data:
     driver: local
-  neo4j_data:
-    driver: local
   redis_data:
-    driver: local
-  elasticsearch_data:
     driver: local
   prometheus_data:
     driver: local

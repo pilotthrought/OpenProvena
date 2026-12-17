@@ -162,8 +162,6 @@ OPEN TRUST INFRASTRUCTURE
        │      DATA STORAGE          │
        ├────────────────────────────┤
        │ PostgreSQL                 │
-       │ Neo4j / Memgraph           │
-       │ Elasticsearch/OpenSearch   │
        │ ClickHouse                 │
        │ Object Storage (S3)        │
        └──────────┬─────────────────┘
@@ -200,7 +198,7 @@ OPEN TRUST INFRASTRUCTURE
 |-----------|-------------|
 | Frontend | Next.js 14, React 18, TypeScript, Tailwind |
 | Backend | Python 3.12, FastAPI, Pydantic |
-| Database | PostgreSQL 16, Neo4j, Redis, Elasticsearch |
+| Database | PostgreSQL 16, Redis |
 | AI/ML | PyTorch, Transformers, spaCy |
 | Infrastructure | Docker, Kubernetes, Celery |
 

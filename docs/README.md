@@ -72,7 +72,7 @@ L'objectif n'est pas de décider de ce qui est vrai ou faux. L'objectif est de d
 |-----------|------------|
 | Frontend | Next.js 14, React 18, TypeScript, Tailwind CSS |
 | Backend | Python 3.12, FastAPI, Pydantic |
-| Base de données | PostgreSQL 16, Neo4j, Redis, Elasticsearch |
+| Base de données | PostgreSQL 16, Redis |
 | IA/ML | PyTorch, Transformers, spaCy |
 | Infrastructure | Docker, Docker Compose |
 
@@ -169,9 +169,7 @@ RATE_LIMIT_PER_MINUTE=60
 | Frontend | 3000 |
 | Backend API | 8000 |
 | PostgreSQL | 5432 |
-| Neo4j | 7474 |
 | Redis | 6379 |
-| Elasticsearch | 9200 |
 | Nginx | 80/443 |
 | Prometheus | 9090 |
 | Grafana | 3030 |

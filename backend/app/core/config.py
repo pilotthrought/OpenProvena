@@ -58,11 +58,6 @@ class Settings(BaseSettings):
     database_pool_size: int = 20
     database_max_overflow: int = 10
     
-    # === Neo4j pour le Knowledge Graph ===
-    neo4j_url: str = "bolt://localhost:7687"
-    neo4j_user: str = "neo4j"
-    neo4j_password: str = "password"
-    
     # === Redis Cache ===
     redis_url: str = "redis://localhost:6379/0"
     redis_cache_ttl: int = 3600  # 1 hour default
