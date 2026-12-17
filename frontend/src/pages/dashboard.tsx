@@ -91,6 +91,7 @@ export default function DashboardPage() {
         title={t.dashboard.title}
         description={t.dashboard.overview}
         canonical="/dashboard"
+        noindex
       />
 
       <div className="container-main py-8">

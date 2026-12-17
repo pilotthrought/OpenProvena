@@ -15,7 +15,7 @@ map $http_upgrade $connection_upgrade {
 server {
     listen 80;
     listen [::]:80;
-    server_name ${DOMAIN} www.${DOMAIN};
+    server_name ${DOMAIN};
 
     # Certbot écrit ici les fichiers de validation ; cette route doit rester
     # accessible en HTTP, sinon le renouvellement échoue et le certificat expire
@@ -38,7 +38,7 @@ server {
     listen 443 ssl;
     listen [::]:443 ssl;
     http2 on;
-    server_name ${DOMAIN} www.${DOMAIN};
+    server_name ${DOMAIN};
 
     # Le nom du dossier correspond au domaine, sans suffixe -0001 : certbot
     # ajoute ce suffixe quand il crée une lignée supplémentaire, ce qui cassait
@@ -137,4 +137,46 @@ server {
         proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
+}
+
+# ---------------------------------------------------------------------------
+# www : redirection permanente vers l'apex
+#
+# Sans ces blocs, `https://www.openprovena.org/explorer` et
+# `https://openprovena.org/explorer` servent le même contenu sous deux hôtes :
+# Google en choisit un au hasard et signale un doublon. Le canonical des pages
+# pointe sur l'apex, la redirection rend la règle explicite et permanente.
+# ---------------------------------------------------------------------------
+server {
+    listen 80;
+    listen [::]:80;
+    server_name www.${DOMAIN};
+
+    # Le challenge ACME doit rester joignable en HTTP sur les deux hôtes.
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type text/plain;
+        try_files $uri =404;
+    }
+
+    location / {
+        return 301 https://${DOMAIN}$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name www.${DOMAIN};
+
+    ssl_certificate           /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key       /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+    ssl_trusted_certificate   /etc/letsencrypt/live/${DOMAIN}/chain.pem;
+
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_timeout 1d;
+    ssl_session_cache shared:SSL:10m;
+
+    return 301 https://${DOMAIN}$request_uri;
 }

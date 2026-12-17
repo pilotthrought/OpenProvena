@@ -1,0 +1,14 @@
+# OpenProvena - robots.txt
+User-agent: *
+Allow: /
+
+# API : jamais indexée
+Disallow: /api/
+
+# Espace personnel (noindex côté page)
+Disallow: /dashboard
+
+# Pages de résultats : dupliquées à l'infini selon la requête
+Disallow: /search?
+
+Sitemap: https://openprovena.org/sitemap.xml
