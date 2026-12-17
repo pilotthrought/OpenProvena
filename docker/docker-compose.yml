@@ -58,7 +58,7 @@ services:
       # Topologie interne du réseau Docker : toujours prioritaire sur .env,
       # dont les URLs visent localhost (utiles seulement hors Docker).
       - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-openprovena}
-      - REDIS_URL=redis://redis:6379/0
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-}@redis:6379/0
       - NEO4J_URL=bolt://neo4j:7687
       - NEO4J_USER=${NEO4J_USER:-neo4j}
       - NEO4J_PASSWORD=${NEO4J_PASSWORD:-password}
@@ -137,7 +137,16 @@ services:
   redis:
     image: redis:7-alpine
     container_name: openprovena-redis
-    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    # Mot de passe optionnel : `--requirepass ""` désactive l'authentification,
+    # ce qui laisse le développement local fonctionner sans .env. Les clients
+    # reçoivent le même mot de passe dans leur URL (voir REDIS_URL plus bas).
+    # `--requirepass` n'est ajouté que si le mot de passe est défini : en
+    # interpolation directe, une valeur vide fait avaler `--maxmemory` par
+    # l'option. Le `$$` laisse le shell du conteneur évaluer la condition, donc
+    # le mot de passe n'apparaît pas dans la configuration rendue.
+    command: ['sh', '-c', 'exec redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru $${REDIS_PASSWORD:+--requirepass "$$REDIS_PASSWORD"}']
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
     volumes:
       - redis_data:/data
     ports:
@@ -146,7 +155,9 @@ services:
       - openprovena-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      # `redis-cli ping` sans `-a` renvoie NOAUTH dès qu'un mot de passe est
+      # défini : le conteneur serait « unhealthy » alors que Redis répond.
+      test: ["CMD-SHELL", "if [ -n \"$$REDIS_PASSWORD\" ]; then redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping; else redis-cli ping; fi | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -188,9 +199,9 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/openprovena
-      - REDIS_URL=redis://redis:6379/0
-      - CELERY_BROKER_URL=redis://redis:6379/1
-      - CELERY_RESULT_BACKEND=redis://redis:6379/2
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-}@redis:6379/0
+      - CELERY_BROKER_URL=redis://:${REDIS_PASSWORD:-}@redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://:${REDIS_PASSWORD:-}@redis:6379/2
     depends_on:
       postgres:
         condition: service_healthy
