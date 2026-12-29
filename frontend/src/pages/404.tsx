@@ -22,6 +22,7 @@ export default function NotFound() {
             : 'This page does not exist or has been moved.'
         }
         noindex
+        omitCanonical
       />
 
       <section className="py-24">

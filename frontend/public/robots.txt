@@ -5,8 +5,9 @@ Allow: /
 # API : jamais indexée
 Disallow: /api/
 
-# Espace personnel (noindex côté page)
-Disallow: /dashboard
+# /dashboard n'est pas bloqué ici : la page envoie `noindex`. Bloquer le
+# crawl empêcherait Google de lire ce noindex et laisserait l'URL dans
+# l'index (« Indexée, bien que bloquée par robots.txt »).
 
 # Pages de résultats : dupliquées à l'infini selon la requête
 Disallow: /search?
