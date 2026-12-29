@@ -26,6 +26,12 @@ interface SEOProps {
   locale?: Locale;
   /** Pages sans valeur d'indexation : résultats de recherche, espace personnel. */
   noindex?: boolean;
+  /**
+   * N'émet ni canonical, ni hreflang, ni og:url. Réservé à la page 404 : son
+   * canonique pointait vers `/404`, une URL qui n'existe pas et que Google
+   * finissait par crawler.
+   */
+  omitCanonical?: boolean;
 }
 
 /**
@@ -57,7 +63,7 @@ const ORGANIZATION_SCHEMA = {
   '@type': 'Organization',
   name: 'OpenProvena',
   url: SITE_URL,
-  logo: `${SITE_URL}/logo.png`,
+  logo: `${SITE_URL}/icons/icon-512x512.png`,
   description: 'Open standard for assessing information credibility',
   sameAs: [
     'https://github.com/pilotthrought/OpenProvena',
@@ -96,6 +102,7 @@ export default function SEO({
   canonical,
   locale,
   noindex = false,
+  omitCanonical = false,
 }: SEOProps) {
   const { t } = useLanguage();
   const router = useRouter();
@@ -132,18 +139,22 @@ export default function SEO({
       <meta name="language" content={pageLocale.toUpperCase()} />
 
       {/* Canonical : chaque page et chaque locale ont la leur */}
-      <link rel="canonical" href={canonicalUrl} />
+      {!omitCanonical && <link rel="canonical" href={canonicalUrl} />}
 
       {/* Alternates multilingues */}
-      <link rel="alternate" hrefLang="fr" href={absoluteUrl(pagePath, 'fr')} />
-      <link rel="alternate" hrefLang="en" href={absoluteUrl(pagePath, 'en')} />
-      <link rel="alternate" hrefLang="x-default" href={absoluteUrl(pagePath, 'fr')} />
+      {!omitCanonical && (
+        <>
+          <link rel="alternate" hrefLang="fr" href={absoluteUrl(pagePath, 'fr')} />
+          <link rel="alternate" hrefLang="en" href={absoluteUrl(pagePath, 'en')} />
+          <link rel="alternate" hrefLang="x-default" href={absoluteUrl(pagePath, 'fr')} />
+        </>
+      )}
 
       {/* Open Graph */}
       <meta property="og:type" content={ogType} />
       <meta property="og:title" content={pageTitle} />
       <meta property="og:description" content={metaDescription} />
-      <meta property="og:url" content={canonicalUrl} />
+      {!omitCanonical && <meta property="og:url" content={canonicalUrl} />}
       <meta property="og:site_name" content="OpenProvena" />
       <meta property="og:image" content={ogImageUrl} />
       <meta property="og:locale" content={pageLocale === 'fr' ? 'fr_FR' : 'en_US'} />
@@ -188,33 +199,35 @@ export default function SEO({
       />
 
       {/* Schema BreadcrumbList */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': 'BreadcrumbList',
-            itemListElement: [
-              {
-                '@type': 'ListItem',
-                position: 1,
-                name: 'Home',
-                item: absoluteUrl('/', pageLocale),
-              },
-              ...(pagePath !== '/'
-                ? [
-                    {
-                      '@type': 'ListItem',
-                      position: 2,
-                      name: pageTitle,
-                      item: canonicalUrl,
-                    },
-                  ]
-                : []),
-            ],
-          }),
-        }}
-      />
+      {!omitCanonical && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                {
+                  '@type': 'ListItem',
+                  position: 1,
+                  name: 'Home',
+                  item: absoluteUrl('/', pageLocale),
+                },
+                ...(pagePath !== '/'
+                  ? [
+                      {
+                        '@type': 'ListItem',
+                        position: 2,
+                        name: pageTitle,
+                        item: canonicalUrl,
+                      },
+                    ]
+                  : []),
+              ],
+            }),
+          }}
+        />
+      )}
     </Head>
   );
 }
